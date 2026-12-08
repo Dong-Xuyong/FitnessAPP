@@ -62,4 +62,26 @@ describe("functions loyalty wait in months", () => {
     );
     assert.equal(applyStoredLoyaltyDiscount(100, 5, "2026-01-01", new Date(2026, 5, 1), missed, 5), 100);
   });
+
+  it("does not zero the discount clock on an unpaid open month", () => {
+    const now = new Date(2026, 11, 8, 12);
+    const decemberPending = [
+      ...paidMonths("2026-04", "2026-11"),
+      { period: "2026-12", status: "pending" },
+    ];
+    assert.equal(applyStoredLoyaltyDiscount(100, 3, "01/04/2026", now, decemberPending, 12), 100);
+    assert.equal(loyaltyDiscountEligible("01/04/2026", now, 12, decemberPending), false);
+    assert.equal(
+      applyStoredLoyaltyDiscount(
+        100,
+        3,
+        "2025-04-01",
+        now,
+        [...paidMonths("2025-04", "2026-11"), { period: "2026-12", status: "pending" }],
+        12
+      ),
+      97
+    );
+    assert.equal(loyaltyDiscountEligible("15/01/2027", now, 0, []), false);
+  });
 });

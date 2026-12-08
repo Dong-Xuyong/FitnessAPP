@@ -710,11 +710,6 @@ function loyaltyStatusPaid(status: unknown): boolean {
   return t === "paid" || t === "pago";
 }
 
-/** End of day 6 of the payment month. The open month is overdue after this. */
-function loyaltyGraceEnd(y: number, m: number): Date {
-  return new Date(y, m - 1, 6, 23, 59, 59, 999);
-}
-
 function loyaltyMonthIndex(y: number, m: number): number {
   return y * 12 + (m - 1);
 }
@@ -723,31 +718,74 @@ function loyaltyYmKey(y: number, m: number): string {
   return `${y}-${String(m).padStart(2, "0")}`;
 }
 
+function isRealCalendarDate(year: number, month: number, day: number): boolean {
+  if (!Number.isInteger(year) || !Number.isInteger(month) || !Number.isInteger(day)) return false;
+  if (month < 1 || month > 12 || day < 1 || day > 31) return false;
+  const start = new Date(year, month - 1, day);
+  return start.getFullYear() === year && start.getMonth() === month - 1 && start.getDate() === day;
+}
+
+function formatCalendarDate(year: number, month: number, day: number): string {
+  return `${year}-${String(month).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
+}
+
+function calendarDateFromInstant(instant: Date): string {
+  return formatCalendarDate(instant.getFullYear(), instant.getMonth() + 1, instant.getDate());
+}
+
+/** ISO, or Portuguese DD/MM/YYYY. Kept in step with `normalizeLoyaltyCalendarDate` in src/lib/shop-billing.ts. */
+function normalizeLoyaltyCalendarDate(raw: unknown): string {
+  if (raw instanceof Date && !Number.isNaN(raw.getTime())) return calendarDateFromInstant(raw);
+  if (raw && typeof raw === "object") {
+    const stamp = raw as { toDate?: () => Date; seconds?: unknown; _seconds?: unknown };
+    if (typeof stamp.toDate === "function") {
+      const instant = stamp.toDate();
+      if (instant instanceof Date && !Number.isNaN(instant.getTime())) {
+        return calendarDateFromInstant(instant);
+      }
+    }
+    const seconds = stamp.seconds ?? stamp._seconds;
+    if (typeof seconds === "number" && Number.isFinite(seconds)) {
+      const instant = new Date(seconds * 1000);
+      if (!Number.isNaN(instant.getTime())) return calendarDateFromInstant(instant);
+    }
+  }
+  const text = String(raw ?? "").trim();
+  if (!text) return "";
+  const iso = /^(\d{4})-(\d{2})-(\d{2})/.exec(text);
+  if (iso) {
+    const year = Number(iso[1]);
+    const month = Number(iso[2]);
+    const day = Number(iso[3]);
+    return isRealCalendarDate(year, month, day) ? formatCalendarDate(year, month, day) : "";
+  }
+  const portuguese = /^(\d{1,2})[/-](\d{1,2})[/-](\d{4})$/.exec(text);
+  if (!portuguese) return "";
+  const day = Number(portuguese[1]);
+  const month = Number(portuguese[2]);
+  const year = Number(portuguese[3]);
+  return isRealCalendarDate(year, month, day) ? formatCalendarDate(year, month, day) : "";
+}
+
 function parseLoyaltyStart(raw: unknown): { y: number; m: number } | null {
-  const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(raw ?? "").trim());
-  if (!match) return null;
-  const y = Number(match[1]);
-  const m = Number(match[2]);
-  const d = Number(match[3]);
-  const start = new Date(y, m - 1, d);
-  if (start.getFullYear() !== y || start.getMonth() !== m - 1 || start.getDate() !== d) return null;
+  const iso = normalizeLoyaltyCalendarDate(raw);
+  if (!iso) return null;
+  const [y, m] = iso.split("-").map(Number);
   return { y, m };
 }
 
 /**
- * Month index of a stored payment row that can reset the clock, or null when
- * the row is not billable yet. The app only creates a row when a payment is
- * recorded, when the current month opens, or in the last four days for next
- * month — a month with no row is not a gap. The open month counts only after
- * day 6. Future rows do not count.
+ * Closed months only. The open month's pending row (created before the month
+ * starts) must not restart fidelização onto the 1st of next month — that date
+ * is still in the future, so the count became 0 for every unpaid member.
+ * Day 6 still blocks training access elsewhere. Future rows do not count.
  */
 function loyaltyBillableMonthIndex(period: unknown, now: Date): number | null {
   const parsed = loyaltyPeriodYm(period);
   if (!parsed) return null;
   const index = loyaltyMonthIndex(parsed.y, parsed.m);
   const current = loyaltyMonthIndex(now.getFullYear(), now.getMonth() + 1);
-  if (index > current) return null;
-  if (index === current && now.getTime() <= loyaltyGraceEnd(parsed.y, parsed.m).getTime()) return null;
+  if (index >= current) return null;
   return index;
 }
 
@@ -783,30 +821,26 @@ export function loyaltyRestartOn(
   return `${loyaltyYmKey(y, m)}-01`;
 }
 
-/** Enrolment date, or the 1st of the month after the latest gap when that is later. */
+/** Enrolment date, or the 1st of the month after the latest closed gap when that is later. */
 export function effectiveLoyaltyStartedOn(
   startedOn: unknown,
   payments?: LoyaltyPaymentRow[] | null,
   now = new Date()
 ): string {
-  const started = String(startedOn ?? "").trim().slice(0, 10);
+  const started = normalizeLoyaltyCalendarDate(startedOn);
   const restart = loyaltyRestartOn(started, payments, now);
-  if (!restart) return started;
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(started)) return restart;
+  const today = calendarDateFromInstant(now);
+  if (!restart || restart > today) return started;
+  if (!started) return restart;
   return restart > started ? restart : started;
 }
 
-/** Whole months since YYYY-MM-DD. Same day rule as coachingTenure in src/lib/shop-billing.ts. */
+/** Whole months since the sign-up date. Same day rule as coachingTenure in src/lib/shop-billing.ts. */
 function coachingCompleteMonths(startedOn: string, now: Date): number | null {
-  const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(startedOn.trim());
-  if (!match) return null;
-  const year = Number(match[1]);
-  const month = Number(match[2]);
-  const day = Number(match[3]);
+  const iso = normalizeLoyaltyCalendarDate(startedOn);
+  if (!iso) return null;
+  const [year, month, day] = iso.split("-").map(Number);
   const start = new Date(year, month - 1, day);
-  if (start.getFullYear() !== year || start.getMonth() !== month - 1 || start.getDate() !== day) {
-    return null;
-  }
   let years = now.getFullYear() - start.getFullYear();
   let months = now.getMonth() - start.getMonth();
   if (now.getDate() < start.getDate()) months -= 1;
@@ -824,7 +858,9 @@ export function loyaltyDiscountEligible(
   afterMonths: unknown = LOYALTY_DISCOUNT_AFTER_MONTHS,
   payments?: LoyaltyPaymentRow[] | null
 ): boolean {
-  const months = coachingCompleteMonths(effectiveLoyaltyStartedOn(startedOn, payments, now), now);
+  const effective = effectiveLoyaltyStartedOn(startedOn, payments, now);
+  if (!effective || effective > calendarDateFromInstant(now)) return false;
+  const months = coachingCompleteMonths(effective, now);
   return months != null && months >= clampLoyaltyDiscountAfterMonths(afterMonths);
 }
 

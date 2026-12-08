@@ -1303,16 +1303,69 @@ export function formatLoyaltyTenureLabel(
   return `${labels.short}: ${parts.join(", ")}`;
 }
 
+function isRealCalendarDate(year: number, month: number, day: number): boolean {
+  if (!Number.isInteger(year) || !Number.isInteger(month) || !Number.isInteger(day)) return false;
+  if (month < 1 || month > 12 || day < 1 || day > 31) return false;
+  const start = new Date(year, month - 1, day);
+  return start.getFullYear() === year && start.getMonth() === month - 1 && start.getDate() === day;
+}
+
+function formatCalendarDate(year: number, month: number, day: number): string {
+  return `${year}-${String(month).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
+}
+
+function calendarDateFromInstant(instant: Date): string {
+  return formatCalendarDate(instant.getFullYear(), instant.getMonth() + 1, instant.getDate());
+}
+
+/**
+ * `YYYY-MM-DD` for a sign-up value.
+ * ISO dates stay as written. `DD/MM/YYYY` (also `D/M/YYYY`, with `/` or `-`) is the
+ * Portuguese order the coach reads on screen: `01/04/2026` is 1 April, not 4 January.
+ * Firestore `Timestamp` values and `{ seconds }` objects use the local calendar day.
+ */
+export function normalizeLoyaltyCalendarDate(raw: unknown): string {
+  if (raw instanceof Date && !Number.isNaN(raw.getTime())) return calendarDateFromInstant(raw);
+  if (raw && typeof raw === "object") {
+    const stamp = raw as { toDate?: () => Date; seconds?: unknown; _seconds?: unknown };
+    if (typeof stamp.toDate === "function") {
+      const instant = stamp.toDate();
+      if (instant instanceof Date && !Number.isNaN(instant.getTime())) {
+        return calendarDateFromInstant(instant);
+      }
+    }
+    const seconds = stamp.seconds ?? stamp._seconds;
+    if (typeof seconds === "number" && Number.isFinite(seconds)) {
+      const instant = new Date(seconds * 1000);
+      if (!Number.isNaN(instant.getTime())) return calendarDateFromInstant(instant);
+    }
+  }
+  const text = String(raw ?? "").trim();
+  if (!text) return "";
+  const iso = /^(\d{4})-(\d{2})-(\d{2})/.exec(text);
+  if (iso) {
+    const year = Number(iso[1]);
+    const month = Number(iso[2]);
+    const day = Number(iso[3]);
+    return isRealCalendarDate(year, month, day) ? formatCalendarDate(year, month, day) : "";
+  }
+  const portuguese = /^(\d{1,2})[/-](\d{1,2})[/-](\d{4})$/.exec(text);
+  if (!portuguese) return "";
+  const day = Number(portuguese[1]);
+  const month = Number(portuguese[2]);
+  const year = Number(portuguese[3]);
+  return isRealCalendarDate(year, month, day) ? formatCalendarDate(year, month, day) : "";
+}
+
 /** `coachingStartedOn` when it is a calendar date, otherwise the join date. */
 export function loyaltyStartDateFromStudent(student: {
   coachingStartedOn?: unknown;
   joinedAt?: unknown;
 }): string {
-  const started = String(student.coachingStartedOn ?? "").trim().slice(0, 10);
-  if (/^\d{4}-\d{2}-\d{2}$/.test(started)) return started;
-  const joined = String(student.joinedAt ?? "").trim().slice(0, 10);
-  if (/^\d{4}-\d{2}-\d{2}$/.test(joined)) return joined;
-  return "";
+  return (
+    normalizeLoyaltyCalendarDate(student.coachingStartedOn) ||
+    normalizeLoyaltyCalendarDate(student.joinedAt)
+  );
 }
 
 /** Form helper and Painel card: tenure from the effective loyalty start. */
@@ -1329,20 +1382,15 @@ export function studentLoyaltyTimeLabel(
   return line ?? `${labels.short}: 0 ${labels.monthMany}`;
 }
 
-/** Whole years and leftover months since `YYYY-MM-DD`. Null if the date is invalid. */
+/** Whole years and leftover months since the sign-up date. Null if the date is invalid. */
 export function coachingTenure(
   startedOn: string,
   now = new Date()
 ): { years: number; months: number } | null {
-  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(startedOn.trim());
-  if (!match) return null;
-  const year = Number(match[1]);
-  const month = Number(match[2]);
-  const day = Number(match[3]);
+  const iso = normalizeLoyaltyCalendarDate(startedOn);
+  if (!iso) return null;
+  const [year, month, day] = iso.split("-").map(Number);
   const start = new Date(year, month - 1, day);
-  if (start.getFullYear() !== year || start.getMonth() !== month - 1 || start.getDate() !== day) {
-    return null;
-  }
   let years = now.getFullYear() - start.getFullYear();
   let months = now.getMonth() - start.getMonth();
   if (now.getDate() < start.getDate()) months -= 1;
@@ -1381,11 +1429,6 @@ function loyaltyStatusPaid(status: unknown): boolean {
   return t === "paid" || t === "pago";
 }
 
-/** End of day 6 of the payment month. The open month is overdue after this. */
-function loyaltyGraceEnd(y: number, m: number): Date {
-  return new Date(y, m - 1, 6, 23, 59, 59, 999);
-}
-
 function loyaltyMonthIndex(y: number, m: number): number {
   return y * 12 + (m - 1);
 }
@@ -1395,30 +1438,29 @@ function loyaltyYmKey(y: number, m: number): string {
 }
 
 function parseLoyaltyStart(raw: unknown): { y: number; m: number } | null {
-  const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(raw ?? "").trim());
-  if (!match) return null;
-  const y = Number(match[1]);
-  const m = Number(match[2]);
-  const d = Number(match[3]);
-  const start = new Date(y, m - 1, d);
-  if (start.getFullYear() !== y || start.getMonth() !== m - 1 || start.getDate() !== d) return null;
+  const iso = normalizeLoyaltyCalendarDate(raw);
+  if (!iso) return null;
+  const [y, m] = iso.split("-").map(Number);
   return { y, m };
 }
 
 /**
  * Month index of a stored payment row that can reset the clock, or null when
- * the row is not billable yet. The app only creates a row when a payment is
- * recorded, when the current month opens, or in the last four days for next
- * month — a month with no row is not a gap. The open month counts only after
- * day 6. Future rows do not count.
+ * the row is not a closed miss. The app creates a pending row when the month
+ * opens and again in the last four days for next month — a month with no row
+ * is not a gap, and neither is the month that is still open. Counting that
+ * open pending row after day 6 restarted the clock onto the 1st of next month.
+ * That date is still in the future, so tenure collapsed to 0 months for every
+ * member who had not yet paid the current bill. A miss counts once the month
+ * has closed and its row is still not Pago. Future rows do not count.
+ * Day 6 still blocks training access; it does not zero fidelização.
  */
 function loyaltyBillableMonthIndex(period: unknown, now: Date): number | null {
   const parsed = loyaltyPeriodYm(period);
   if (!parsed) return null;
   const index = loyaltyMonthIndex(parsed.y, parsed.m);
   const current = loyaltyMonthIndex(now.getFullYear(), now.getMonth() + 1);
-  if (index > current) return null;
-  if (index === current && now.getTime() <= loyaltyGraceEnd(parsed.y, parsed.m).getTime()) return null;
+  if (index >= current) return null;
   return index;
 }
 
@@ -1454,16 +1496,17 @@ export function loyaltyRestartOn(
   return `${loyaltyYmKey(y, m)}-01`;
 }
 
-/** Enrolment date, or the 1st of the month after the latest gap when that is later. */
+/** Enrolment date, or the 1st of the month after the latest closed gap when that is later. */
 export function effectiveLoyaltyStartedOn(
   startedOn: unknown,
   payments?: LoyaltyPaymentRow[] | null,
   now = new Date()
 ): string {
-  const started = String(startedOn ?? "").trim().slice(0, 10);
+  const started = normalizeLoyaltyCalendarDate(startedOn);
   const restart = loyaltyRestartOn(started, payments, now);
-  if (!restart) return started;
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(started)) return restart;
+  const today = calendarDateFromInstant(now);
+  if (!restart || restart > today) return started;
+  if (!started) return restart;
   return restart > started ? restart : started;
 }
 
@@ -1473,7 +1516,9 @@ export function loyaltyDiscountEligible(
   afterMonths: unknown = LOYALTY_DISCOUNT_AFTER_MONTHS,
   payments?: LoyaltyPaymentRow[] | null
 ): boolean {
-  const months = coachingCompleteMonths(effectiveLoyaltyStartedOn(startedOn, payments, now), now);
+  const effective = effectiveLoyaltyStartedOn(startedOn, payments, now);
+  if (!effective || effective > calendarDateFromInstant(now)) return false;
+  const months = coachingCompleteMonths(effective, now);
   return months != null && months >= clampLoyaltyDiscountAfterMonths(afterMonths);
 }
 
