@@ -551,7 +551,8 @@ describe("shop-billing", () => {
       { period: "2026-08", status: "pending" },
     ];
     assert.equal(loyaltyRestartOn(start, augustPending, new Date(2026, 7, 6, 12)), null);
-    assert.equal(loyaltyRestartOn(start, augustPending, new Date(2026, 7, 7, 0, 0, 1)), "2026-09-01");
+    assert.equal(loyaltyRestartOn(start, augustPending, new Date(2026, 7, 7, 0, 0, 1)), null);
+    assert.equal(effectiveLoyaltyStartedOn(start, augustPending, new Date(2026, 7, 7, 0, 0, 1)), start);
 
     const settledLate = [
       { period: "2026-06", status: "paid" },
@@ -650,6 +651,76 @@ describe("shop-billing", () => {
     assert.deepEqual(coachingTenure("2025-03-15", new Date(2026, 5, 15)), { years: 1, months: 3 });
     assert.deepEqual(coachingTenure("2025-03-15", new Date(2026, 5, 14)), { years: 1, months: 2 });
     assert.equal(coachingTenure("not-a-date"), null);
+  });
+
+  it("keeps months since sign-up when only the open month is unpaid", () => {
+    const pt = {
+      short: "Fidelização",
+      yearOne: "ano",
+      yearMany: "anos",
+      monthOne: "mês",
+      monthMany: "meses",
+    };
+    const now = new Date(2026, 11, 8, 12);
+    const payments = [
+      ...paidMonths("2026-04", "2026-11"),
+      { period: "2026-12", status: "pending" },
+    ];
+
+    assert.equal(loyaltyRestartOn("2026-04-01", payments, now), null);
+    assert.equal(effectiveLoyaltyStartedOn("2026-04-01", payments, now), "2026-04-01");
+    assert.deepEqual(coachingTenure("2026-04-01", now), { years: 0, months: 8 });
+    assert.equal(studentLoyaltyTimeLabel("2026-04-01", payments, pt, now), "Fidelização: 8 meses");
+    assert.equal(loyaltyDiscountEligible("2026-04-01", now, 12, payments), false);
+    assert.equal(applyStoredLoyaltyDiscount(100, 3, "2026-04-01", now, payments, 12), 100);
+
+    assert.equal(effectiveLoyaltyStartedOn("01/04/2026", payments, now), "2026-04-01");
+    assert.equal(studentLoyaltyTimeLabel("01/04/2026", payments, pt, now), "Fidelização: 8 meses");
+    assert.equal(studentLoyaltyTimeLabel("1/4/2026", payments, pt, now), "Fidelização: 8 meses");
+    assert.equal(
+      loyaltyStartDateFromStudent({ coachingStartedOn: "01/04/2026" }),
+      "2026-04-01"
+    );
+    assert.equal(
+      loyaltyStartDateFromStudent({
+        coachingStartedOn: { toDate: () => new Date(2026, 3, 1, 12) },
+      }),
+      "2026-04-01"
+    );
+
+    const veteranPayments = [
+      ...paidMonths("2025-04", "2026-11"),
+      { period: "2026-12", status: "pending" },
+    ];
+    assert.deepEqual(coachingTenure("2025-04-01", now), { years: 1, months: 8 });
+    assert.equal(
+      studentLoyaltyTimeLabel("2025-04-01", veteranPayments, pt, now),
+      "Fidelização: 1 ano, 8 meses"
+    );
+    assert.equal(applyStoredLoyaltyDiscount(100, 3, "2025-04-01", now, veteranPayments, 12), 97);
+
+    const missedOctober = [
+      ...paidMonths("2026-04", "2026-11").map((row) =>
+        row.period === "2026-10" ? { ...row, status: "pending" } : row
+      ),
+      { period: "2026-12", status: "pending" },
+    ];
+    assert.equal(loyaltyRestartOn("2026-04-01", missedOctober, now), "2026-11-01");
+    assert.deepEqual(
+      coachingTenure(effectiveLoyaltyStartedOn("2026-04-01", missedOctober, now), now),
+      { years: 0, months: 1 }
+    );
+    assert.equal(applyStoredLoyaltyDiscount(100, 3, "2026-04-01", now, missedOctober, 12), 100);
+
+    assert.deepEqual(coachingTenure("2026-12-08", now), { years: 0, months: 0 });
+    assert.equal(studentLoyaltyTimeLabel("2026-12-08", [], pt, now), "Fidelização: 0 meses");
+    assert.equal(applyStoredLoyaltyDiscount(100, 3, "2026-12-08", now, [], 0), 97);
+    assert.deepEqual(coachingTenure("01/04/2026", new Date(2026, 3, 1, 9)), { years: 0, months: 0 });
+    assert.deepEqual(coachingTenure("15/01/2027", now), { years: 0, months: 0 });
+    assert.equal(loyaltyDiscountEligible("15/01/2027", now, 0, []), false);
+    assert.equal(applyStoredLoyaltyDiscount(100, 3, "15/01/2027", now, [], 0), 100);
+    assert.equal(coachingTenure("31/02/2026", now), null);
+    assert.equal(coachingTenure("2026-02-31", now), null);
   });
 
   it("formats Painel loyalty time the same way as the form helper", () => {

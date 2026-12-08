@@ -150,6 +150,7 @@ import {
   effectiveLoyaltyStartedOn,
   formatLoyaltyTenureLabel,
   loyaltyDiscountEligible,
+  loyaltyStartDateFromStudent,
   loyaltyWaitMonths,
   catalogMapFromItems,
   collectShopLinesForPaymentPeriod,
@@ -471,17 +472,15 @@ function BillingTab({
       );
       const storedSocio = (rosterData as Record<string, unknown>).socioFee;
       setSocioFee(storedSocio == null || storedSocio === "" ? "" : String(storedSocio));
-      const started = String((rosterData as Record<string, unknown>).coachingStartedOn || "")
-        .trim()
-        .slice(0, 10);
-      if (/^\d{4}-\d{2}-\d{2}$/.test(started)) {
+      const started = loyaltyStartDateFromStudent({
+        coachingStartedOn: (rosterData as Record<string, unknown>).coachingStartedOn,
+      });
+      if (started) {
         setCoachingStartedOn(started);
       } else if (db && globalStudentUid) {
         void getDoc(doc(db, "students", globalStudentUid)).then((snap) => {
-          const joined = String(snap.data()?.joinedAt || "").trim().slice(0, 10);
-          if (/^\d{4}-\d{2}-\d{2}$/.test(joined)) {
-            setCoachingStartedOn((prev) => prev || joined);
-          }
+          const joined = loyaltyStartDateFromStudent({ joinedAt: snap.data()?.joinedAt });
+          if (joined) setCoachingStartedOn((prev) => prev || joined);
         });
       }
     }
