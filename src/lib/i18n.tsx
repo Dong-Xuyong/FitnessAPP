@@ -171,6 +171,16 @@ const translations = {
     revenueForecastFromRate: "Monthly rate",
     revenueEmptyTitle: "No revenue to show yet",
     revenueEmptyDescription: "Record student payments or set monthly rates on active students to see earnings and a next-month forecast.",
+    appUsageFeeTitle: "App usage fee",
+    appUsageFeePayeeHint: "Monthly payment to Xuyong for using the app.",
+    appUsageFeeMarkPaid: "Paid",
+    appUsageFeeDismiss: "Close",
+    appUsageFeePaid: "Paid",
+    appUsageFeeUnpaid: "Unpaid",
+    appUsageFeeRevenueTitle: "App usage fee (Xuyong)",
+    appUsageFeeRevenueHint: "€6 each month for using the app, recorded on Xuyong's account.",
+    appUsageFeeEmpty: "No app usage charges yet.",
+    appUsageFeePaidAt: "Paid at",
 
     // Dashboard
     welcomeCoach: "Welcome, Coach",
@@ -1388,6 +1398,16 @@ const translations = {
     revenueForecastFromRate: "Mensalidade",
     revenueEmptyTitle: "Ainda sem receita para mostrar",
     revenueEmptyDescription: "Registe pagamentos ou defina mensalidades em alunos ativos para ver os ganhos e a previsão do próximo mês.",
+    appUsageFeeTitle: "Mensalidade da app",
+    appUsageFeePayeeHint: "Pagamento mensal a Xuyong pela utilização da app.",
+    appUsageFeeMarkPaid: "Pago",
+    appUsageFeeDismiss: "Fechar",
+    appUsageFeePaid: "Pago",
+    appUsageFeeUnpaid: "Por pagar",
+    appUsageFeeRevenueTitle: "Mensalidade da app (Xuyong)",
+    appUsageFeeRevenueHint: "Mensalidade de utilização da app: 6 € por mês, registada na conta de Xuyong.",
+    appUsageFeeEmpty: "Ainda não há mensalidades da app.",
+    appUsageFeePaidAt: "Pago em",
 
     // Dashboard
     welcomeCoach: "Bem-vindo, Treinador",

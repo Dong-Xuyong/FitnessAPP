@@ -50,6 +50,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { ThemeToggle } from "@/components/ThemeToggle";
+import { AppUsageFeeAlert } from "@/components/AppUsageFeeAlert";
 
 type CoachNavItem = {
   key: TranslationKey;
@@ -543,6 +544,7 @@ export function Navigation({ children }: { children: React.ReactNode }) {
           tabIndex={-1}
           className="flex-1 min-w-0 overflow-x-hidden overflow-y-auto px-4 pb-4 outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring md:p-6"
         >
+          {trainer ? <AppUsageFeeAlert /> : null}
           {birthdays.length > 0 ? (
             <Alert className="mb-4 border-rose-500/40 bg-rose-500/5 text-foreground [&>svg]:text-rose-600">
               <Cake className="h-4 w-4 shrink-0" />

@@ -569,6 +569,59 @@ service cloud.firestore {
         );
     }
 
+    function appUsageFeeDateOk(value) {
+      return value == null || (value is string && value.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$'));
+    }
+
+    /**
+     * Coach Sérgio's €6 monthly app fee, stored on the owner account
+     * at personalTrainers/{ownerUid}/appUsageFees/{YYYY-MM}.
+     * Members cannot read or write these documents.
+     */
+    function appUsageFeeCreateValid(personalTrainerId, feeId) {
+      return isOwner(personalTrainerId) &&
+        isTrainer() &&
+        feeId.matches('^[0-9]{4}-[0-9]{2}$') &&
+        request.resource.data.keys().hasOnly([
+          'period',
+          'amountEur',
+          'description',
+          'payee',
+          'payer',
+          'status',
+          'createdAt',
+          'paidAt',
+          'dismissedOn'
+        ]) &&
+        request.resource.data.period == feeId &&
+        request.resource.data.amountEur == 6 &&
+        request.resource.data.description == 'monthly payment for using the app' &&
+        request.resource.data.payee == 'Xuyong' &&
+        request.resource.data.payer == 'Sérgio' &&
+        request.resource.data.status == 'unpaid' &&
+        request.resource.data.createdAt is string &&
+        request.resource.data.createdAt.size() > 0 &&
+        request.resource.data.createdAt.size() <= 40 &&
+        request.resource.data.paidAt == null &&
+        request.resource.data.dismissedOn == null;
+    }
+
+    function appUsageFeeUpdateValid(personalTrainerId) {
+      return isOwner(personalTrainerId) &&
+        isTrainer() &&
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'paidAt', 'dismissedOn']) &&
+        request.resource.data.period == resource.data.period &&
+        request.resource.data.amountEur == 6 &&
+        (request.resource.data.status == 'unpaid' || request.resource.data.status == 'paid') &&
+        (resource.data.status != 'paid' || request.resource.data.status == 'paid') &&
+        (request.resource.data.paidAt == null ||
+          (request.resource.data.paidAt is string &&
+            request.resource.data.paidAt.size() > 0 &&
+            request.resource.data.paidAt.size() <= 40)) &&
+        (resource.data.paidAt == null || request.resource.data.paidAt == resource.data.paidAt) &&
+        appUsageFeeDateOk(request.resource.data.dismissedOn);
+    }
+
     match /personalTrainers/{personalTrainerId} {
     
       match /personalTrainingPrograms/{programId} {
@@ -623,6 +676,13 @@ service cloud.firestore {
       allow create: if isOwner(personalTrainerId) && matchesPath('id', personalTrainerId) && blockRulesFieldOk();
       allow update: if isExistingOwner(personalTrainerId) && isFieldUnchanged('id') && blockRulesFieldOk();
       allow delete: if false;
+
+      match /appUsageFees/{feeId} {
+        allow get, list: if isOwner(personalTrainerId) && isTrainer();
+        allow create: if appUsageFeeCreateValid(personalTrainerId, feeId);
+        allow update: if appUsageFeeUpdateValid(personalTrainerId);
+        allow delete: if false;
+      }
 
       match /students/{studentId} {
         // Allow trainers to manage their students, and students to read/manage their own records

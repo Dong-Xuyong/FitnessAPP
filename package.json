@@ -15,7 +15,8 @@
     "test:excel": "npx tsx --test src/lib/coach-library-excel.test.ts",
     "test:shop": "npx tsx --test src/lib/shop-billing.test.ts",
     "test:enrollment": "npx tsx --test src/lib/session-slot-enrollment.test.ts",
-    "test:block-rules": "npx tsx --test src/lib/block-rules.test.ts src/lib/trainer-availability.test.ts"
+    "test:block-rules": "npx tsx --test src/lib/block-rules.test.ts src/lib/trainer-availability.test.ts",
+    "test:app-usage-fee": "npx tsx --test src/lib/app-usage-fee.test.ts"
   },
   "dependencies": {
     "@dnd-kit/core": "^6.3.1",
