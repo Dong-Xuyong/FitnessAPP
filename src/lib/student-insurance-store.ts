@@ -1,0 +1,99 @@
+import {
+  collection,
+  deleteField,
+  doc,
+  getDoc,
+  runTransaction,
+  updateDoc,
+  type Firestore,
+} from "firebase/firestore";
+import {
+  INSURANCE_AMOUNT_FIELD,
+  INSURANCE_COLLECTION,
+  insuranceAmountVisible,
+  insuranceYearsToEnsure,
+  parseInsuranceAmount,
+  type InsuranceYearRecord,
+} from "@/lib/student-insurance";
+
+export function studentInsuranceCollection(db: Firestore, trainerUid: string, studentId: string) {
+  return collection(db, "personalTrainers", trainerUid, "students", studentId, INSURANCE_COLLECTION);
+}
+
+export function studentInsuranceDoc(db: Firestore, trainerUid: string, studentId: string, year: string) {
+  return doc(db, "personalTrainers", trainerUid, "students", studentId, INSURANCE_COLLECTION, year);
+}
+
+export function insuranceYearFromDoc(id: string, data: Record<string, unknown> | undefined): InsuranceYearRecord | null {
+  if (!data) return null;
+  const amount = parseInsuranceAmount(data.amount);
+  if (!insuranceAmountVisible(amount) || amount == null) return null;
+  return {
+    year: typeof data.year === "string" && data.year ? data.year : id,
+    amount,
+    status: data.status === "paid" ? "paid" : "unpaid",
+    paidAt: typeof data.paidAt === "string" ? data.paidAt : null,
+  };
+}
+
+/** Create the year's record when it is missing. An existing year is left as-is. */
+export async function ensureStudentInsuranceYear(
+  db: Firestore,
+  trainerUid: string,
+  studentId: string,
+  amount: number,
+  year: string
+): Promise<void> {
+  const needed = insuranceYearsToEnsure([], year, amount);
+  if (needed.length === 0) return;
+  const ref = studentInsuranceDoc(db, trainerUid, studentId, year);
+  await runTransaction(db, async (transaction) => {
+    const snap = await transaction.get(ref);
+    if (snap.exists()) return;
+    if (insuranceYearsToEnsure([], year, amount).length === 0) return;
+    transaction.set(ref, {
+      year,
+      amount,
+      status: "unpaid",
+      paidAt: null,
+      createdAt: new Date().toISOString(),
+    });
+  });
+}
+
+export async function saveStudentInsuranceAmount(
+  db: Firestore,
+  trainerUid: string,
+  studentId: string,
+  amount: number | null,
+  year: string
+): Promise<void> {
+  const studentRef = doc(db, "personalTrainers", trainerUid, "students", studentId);
+  if (!insuranceAmountVisible(amount) || amount == null) {
+    await updateDoc(studentRef, { [INSURANCE_AMOUNT_FIELD]: deleteField() });
+    return;
+  }
+  await updateDoc(studentRef, { [INSURANCE_AMOUNT_FIELD]: amount });
+  await ensureStudentInsuranceYear(db, trainerUid, studentId, amount, year);
+  const ref = studentInsuranceDoc(db, trainerUid, studentId, year);
+  const snap = await getDoc(ref);
+  const current = insuranceYearFromDoc(year, snap.data() as Record<string, unknown> | undefined);
+  if (current && current.amount !== amount) {
+    await updateDoc(ref, { amount });
+  }
+}
+
+export async function setStudentInsurancePaid(
+  db: Firestore,
+  trainerUid: string,
+  studentId: string,
+  year: string,
+  amount: number,
+  paid: boolean
+): Promise<void> {
+  await ensureStudentInsuranceYear(db, trainerUid, studentId, amount, year);
+  await updateDoc(studentInsuranceDoc(db, trainerUid, studentId, year), {
+    status: paid ? "paid" : "unpaid",
+    paidAt: paid ? new Date().toISOString() : null,
+  });
+}

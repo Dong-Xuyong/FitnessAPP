@@ -8,6 +8,7 @@ import { useStudentBillingData } from "@/hooks/use-student-billing-data";
 import { StudentPaymentHistoryList } from "@/components/student-billing/StudentPaymentHistoryList";
 import { StudentCurrentPlanCard } from "@/components/student-billing/StudentCurrentPlanCard";
 import { StudentPendingPaymentCard } from "@/components/student-billing/StudentPendingPaymentCard";
+import { StudentInsuranceReadOnly } from "@/components/student-insurance/StudentInsuranceReadOnly";
 
 export default function StudentBillingPage() {
   const { user, isUserLoading } = useUser();
@@ -33,6 +34,7 @@ export default function StudentBillingPage() {
   return (
     <div className="space-y-6 w-full min-w-0 max-w-2xl">
       {plan ? <StudentCurrentPlanCard plan={plan} /> : null}
+      <StudentInsuranceReadOnly monthly={plan?.monthlyRate ?? 0} />
 
       {currentPeriodPending ? (
         <StudentPendingPaymentCard

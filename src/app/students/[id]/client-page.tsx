@@ -177,6 +177,11 @@ import {
   repairShopLinesForPaidPayments,
 } from "@/lib/shop-billing-payments";
 import { tryAutoUnblockAfterPaymentRecorded } from "@/lib/payment-auto-unblock";
+import {
+  InsuranceBesideMembership,
+  StudentInsurancePanel,
+  useCoachStudentInsurance,
+} from "@/components/student-insurance/StudentInsurancePanel";
 import { isSequenceStepEffectiveUnlocked } from "@/lib/workout-plan-sequence";
 import {
   isOpenTrainingAccess,
@@ -355,6 +360,7 @@ function BillingTab({
     loyaltyAfterMonths
   );
   const loyaltyCountLine = formatLoyaltyCountLine(coachingTenure(loyaltyStartedOn), t);
+  const insurance = useCoachStudentInsurance(db, user?.uid, studentId);
 
   const shopBillingContext = useMemo(
     () => buildShopBillingPeriodContextFromPayments(sortedPayments || []),
@@ -821,7 +827,21 @@ function BillingTab({
   };
 
   return (
+    <Tabs defaultValue="membership" className="space-y-4">
+      <TabsList className="grid h-auto w-full grid-cols-2">
+        <TabsTrigger value="membership" className="min-h-10 whitespace-normal px-2 py-2 text-xs sm:text-sm">
+          {t("shopBillingMembership")}
+        </TabsTrigger>
+        <TabsTrigger value="insurance" className="min-h-10 whitespace-normal px-2 py-2 text-xs sm:text-sm">
+          {t("insuranceTab")}
+        </TabsTrigger>
+      </TabsList>
+      <TabsContent value="membership" className="mt-0 space-y-6">
     <div className="space-y-6">
+      <InsuranceBesideMembership
+        monthly={discountedMonthly || listMonthly}
+        insurance={insurance}
+      />
       {/* Billing Config */}
       <Card>
         <Collapsible open={billingConfigOpen} onOpenChange={setBillingConfigOpen}>
@@ -1514,6 +1534,17 @@ function BillingTab({
         </AlertDialogContent>
       </AlertDialog>
     </div>
+      </TabsContent>
+      <TabsContent value="insurance" className="mt-0">
+        <StudentInsurancePanel
+          db={db}
+          trainerUid={user?.uid}
+          studentId={studentId}
+          onSaved={(message) => toast({ title: message })}
+          onError={(message) => toast({ title: message, variant: "destructive" })}
+        />
+      </TabsContent>
+    </Tabs>
   );
 }
 

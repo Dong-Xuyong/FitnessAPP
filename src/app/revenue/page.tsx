@@ -30,6 +30,7 @@ import {
   formatRevenuePeriodLabel,
 } from "@/components/CoachRevenueCharts";
 import { AppUsageFeeLedger } from "@/components/AppUsageFeeLedger";
+import { RevenueInsuranceCard } from "@/components/student-insurance/RevenueInsuranceCard";
 
 async function mapPool<T, R>(
   items: readonly T[],
@@ -172,6 +173,7 @@ export default function CoachRevenuePage() {
         ) : snapshot && hasActivity ? (
           <>
             <AppUsageFeeLedger />
+            <RevenueInsuranceCard />
             <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
               <Card>
                 <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
@@ -379,6 +381,7 @@ export default function CoachRevenuePage() {
         ) : (
           <>
             <AppUsageFeeLedger />
+            <RevenueInsuranceCard />
             <Card>
               <CardHeader>
                 <CardTitle>{t("revenueEmptyTitle")}</CardTitle>

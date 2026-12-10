@@ -569,6 +569,56 @@ service cloud.firestore {
         );
     }
 
+    function insuranceAmountOk(value) {
+      return value is number && value > 0 && value <= 100000;
+    }
+
+    function insuranceAnnualAmountOk() {
+      return !('insuranceAnnualAmount' in request.resource.data)
+        || request.resource.data.insuranceAnnualAmount == null
+        || insuranceAmountOk(request.resource.data.insuranceAnnualAmount);
+    }
+
+    /** Students may not add or change the yearly insurance amount. */
+    function insuranceAnnualAmountFrozen() {
+      return (('insuranceAnnualAmount' in resource.data) == ('insuranceAnnualAmount' in request.resource.data))
+        && (
+          !('insuranceAnnualAmount' in resource.data)
+          || request.resource.data.insuranceAnnualAmount == resource.data.insuranceAnnualAmount
+        );
+    }
+
+    function insuranceCreateValid(personalTrainerId, yearId) {
+      return isOwner(personalTrainerId) &&
+        yearId.matches('^[0-9]{4}$') &&
+        request.resource.data.keys().hasOnly(['year', 'amount', 'status', 'paidAt', 'createdAt']) &&
+        request.resource.data.year == yearId &&
+        insuranceAmountOk(request.resource.data.amount) &&
+        request.resource.data.status == 'unpaid' &&
+        request.resource.data.paidAt == null &&
+        request.resource.data.createdAt is string &&
+        request.resource.data.createdAt.size() > 0 &&
+        request.resource.data.createdAt.size() <= 40;
+    }
+
+    function insuranceUpdateValid(personalTrainerId, yearId) {
+      return isOwner(personalTrainerId) &&
+        yearId.matches('^[0-9]{4}$') &&
+        request.resource.data.year == yearId &&
+        resource.data.year == yearId &&
+        insuranceAmountOk(request.resource.data.amount) &&
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['amount', 'status', 'paidAt']) &&
+        (
+          (request.resource.data.status == 'unpaid' && request.resource.data.paidAt == null) ||
+          (
+            request.resource.data.status == 'paid' &&
+            request.resource.data.paidAt is string &&
+            request.resource.data.paidAt.size() > 0 &&
+            request.resource.data.paidAt.size() <= 40
+          )
+        );
+    }
+
     function appUsageFeeDateOk(value) {
       return value == null || (value is string && value.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$'));
     }
@@ -695,9 +745,9 @@ service cloud.firestore {
                       
         // Ensure trainerId cannot be changed once established.
         // Linked students may not change `blocked` / `blockedReason` / `memberNumber` on the roster doc.
-        allow update: if memberNumberFieldOk() && (isFieldUnchanged('trainerId')) && (
+        allow update: if memberNumberFieldOk() && insuranceAnnualAmountOk() && (isFieldUnchanged('trainerId')) && (
           isOwner(personalTrainerId) ||
-          (isOwner(studentId) && isFieldUnchanged('blocked') && isFieldUnchanged('blockedReason') && memberNumberFrozen()) ||
+          (isOwner(studentId) && isFieldUnchanged('blocked') && isFieldUnchanged('blockedReason') && memberNumberFrozen() && insuranceAnnualAmountFrozen()) ||
           linkedStudentBodyMetricsMerge(personalTrainerId, studentId)
         );
         
@@ -722,6 +772,13 @@ service cloud.firestore {
         match /payments/{paymentId} {
           allow get, list: if isOwner(personalTrainerId) || isOwner(studentId) || isLinkedStudent(personalTrainerId, studentId);
           allow create, update, delete: if isOwner(personalTrainerId);
+        }
+
+        match /insurance/{yearId} {
+          allow get, list: if isOwner(personalTrainerId) || canStudentAccessTrainerStudentPath(personalTrainerId, studentId);
+          allow create: if insuranceCreateValid(personalTrainerId, yearId);
+          allow update: if insuranceUpdateValid(personalTrainerId, yearId);
+          allow delete: if false;
         }
       }
     }
