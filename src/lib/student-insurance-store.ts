@@ -11,6 +11,7 @@ import {
   INSURANCE_AMOUNT_FIELD,
   INSURANCE_COLLECTION,
   insuranceAmountVisible,
+  insuranceYearIsChargeable,
   insuranceYearsToEnsure,
   parseInsuranceAmount,
   type InsuranceYearRecord,
@@ -74,6 +75,7 @@ export async function saveStudentInsuranceAmount(
     return;
   }
   await updateDoc(studentRef, { [INSURANCE_AMOUNT_FIELD]: amount });
+  if (!insuranceYearIsChargeable(year)) return;
   await ensureStudentInsuranceYear(db, trainerUid, studentId, amount, year);
   const ref = studentInsuranceDoc(db, trainerUid, studentId, year);
   const snap = await getDoc(ref);
@@ -91,6 +93,7 @@ export async function setStudentInsurancePaid(
   amount: number,
   paid: boolean
 ): Promise<void> {
+  if (!insuranceYearIsChargeable(year)) return;
   await ensureStudentInsuranceYear(db, trainerUid, studentId, amount, year);
   await updateDoc(studentInsuranceDoc(db, trainerUid, studentId, year), {
     status: paid ? "paid" : "unpaid",
