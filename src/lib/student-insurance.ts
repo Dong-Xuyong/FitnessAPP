@@ -11,6 +11,12 @@
 export const INSURANCE_COLLECTION = "insurance";
 export const INSURANCE_AMOUNT_FIELD = "insuranceAnnualAmount";
 
+/**
+ * First Europe/Lisbon calendar year in which insurance is charged.
+ * Years before this can store an amount, but nothing is due and Pago is not tracked.
+ */
+export const INSURANCE_FIRST_YEAR = 2027;
+
 const LISBON_TZ = "Europe/Lisbon";
 
 export type InsuranceStatus = "paid" | "unpaid";
@@ -29,6 +35,51 @@ export function lisbonInsuranceYear(now: Date): string {
   }).formatToParts(now);
   const year = parts.find((part) => part.type === "year")?.value;
   return year && /^\d{4}$/.test(year) ? year : String(now.getUTCFullYear());
+}
+
+export function insuranceYearIsChargeable(year: string): boolean {
+  return /^\d{4}$/.test(year) && Number(year) >= INSURANCE_FIRST_YEAR;
+}
+
+/** The year to charge, or null while the calendar year is still before the first year. */
+export function insuranceChargeYear(now: Date): string | null {
+  const year = lisbonInsuranceYear(now);
+  return insuranceYearIsChargeable(year) ? year : null;
+}
+
+export type InsurancePresentation =
+  | { mode: "hidden" }
+  | { mode: "before-start"; amount: number; firstYear: string; calendarYear: string }
+  | { mode: "due"; year: string; amount: number; status: InsuranceStatus };
+
+/**
+ * What the billing and Receitas screens should show.
+ * A record from another year is ignored, so a paid previous year does not carry over.
+ * Before the first year the amount can be saved, but it is not due and not unpaid.
+ */
+export function presentStudentInsurance(
+  now: Date,
+  amount: number | null,
+  record: InsuranceYearRecord | null
+): InsurancePresentation {
+  if (!insuranceAmountVisible(amount) || amount == null) return { mode: "hidden" };
+  const calendarYear = lisbonInsuranceYear(now);
+  const chargeYear = insuranceChargeYear(now);
+  if (!chargeYear) {
+    return {
+      mode: "before-start",
+      amount,
+      firstYear: String(INSURANCE_FIRST_YEAR),
+      calendarYear,
+    };
+  }
+  const sameYear = record && record.year === chargeYear ? record : null;
+  return {
+    mode: "due",
+    year: chargeYear,
+    amount: sameYear?.amount ?? amount,
+    status: visibleInsuranceStatus(sameYear),
+  };
 }
 
 /** Positive euro amount, or null when insurance should stay hidden. */
@@ -54,7 +105,7 @@ export function insuranceYearsToEnsure(
   amount: number | null
 ): string[] {
   if (!insuranceAmountVisible(amount)) return [];
-  if (!/^\d{4}$/.test(year)) return [];
+  if (!insuranceYearIsChargeable(year)) return [];
   const existing = new Set(existingYearIds);
   return existing.has(year) ? [] : [year];
 }

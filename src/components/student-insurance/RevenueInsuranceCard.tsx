@@ -17,7 +17,9 @@ import { useFirestore, useUser } from "@/firebase";
 import { useI18n } from "@/lib/i18n";
 import { getStudentDisplayName } from "@/lib/student-display";
 import {
+  INSURANCE_FIRST_YEAR,
   insuranceAmountVisible,
+  insuranceChargeYear,
   lisbonInsuranceYear,
   parseInsuranceAmount,
   visibleInsuranceStatus,
@@ -33,7 +35,7 @@ type InsuranceRow = {
   id: string;
   name: string;
   amount: number;
-  status: "paid" | "unpaid";
+  status: "paid" | "unpaid" | "not-due";
 };
 
 /** Current-year insurance for students who have an amount, on the coach finance view. */
@@ -43,7 +45,8 @@ export function RevenueInsuranceCard() {
   const { t } = useI18n();
   const [rows, setRows] = useState<InsuranceRow[] | null>(null);
   const [hidden, setHidden] = useState(false);
-  const year = lisbonInsuranceYear(new Date());
+  const calendarYear = lisbonInsuranceYear(new Date());
+  const chargeYear = insuranceChargeYear(new Date());
 
   useEffect(() => {
     if (!db || !user) {
@@ -61,14 +64,24 @@ export function RevenueInsuranceCard() {
         for (const student of roster.docs) {
           const amount = parseInsuranceAmount(student.data().insuranceAnnualAmount);
           if (!insuranceAmountVisible(amount) || amount == null) continue;
-          await ensureStudentInsuranceYear(fs, trainerUid, student.id, amount, year);
-          const snap = await getDoc(studentInsuranceDoc(fs, trainerUid, student.id, year));
-          const record = snap.exists() ? insuranceYearFromDoc(year, snap.data()) : null;
+          if (!chargeYear) {
+            next.push({
+              id: student.id,
+              name: getStudentDisplayName(student.data() as Record<string, unknown>, t("unnamed")),
+              amount,
+              status: "not-due",
+            });
+            continue;
+          }
+          await ensureStudentInsuranceYear(fs, trainerUid, student.id, amount, chargeYear);
+          const snap = await getDoc(studentInsuranceDoc(fs, trainerUid, student.id, chargeYear));
+          const record = snap.exists() ? insuranceYearFromDoc(chargeYear, snap.data()) : null;
+          const sameYear = record && record.year === chargeYear ? record : null;
           next.push({
             id: student.id,
             name: getStudentDisplayName(student.data() as Record<string, unknown>, t("unnamed")),
-            amount: record?.amount ?? amount,
-            status: visibleInsuranceStatus(record),
+            amount: sameYear?.amount ?? amount,
+            status: visibleInsuranceStatus(sameYear),
           });
         }
         next.sort((a, b) => a.name.localeCompare(b.name, "pt"));
@@ -87,7 +100,7 @@ export function RevenueInsuranceCard() {
     return () => {
       cancelled = true;
     };
-  }, [db, user, t, year]);
+  }, [db, user, t, chargeYear]);
 
   if (!user || hidden || rows == null) return null;
 
@@ -98,7 +111,13 @@ export function RevenueInsuranceCard() {
           <Shield className="h-4 w-4" />
           {t("insuranceRevenueTitle")}
         </CardTitle>
-        <CardDescription>{t("insuranceRevenueHint").replace("{year}", year)}</CardDescription>
+        <CardDescription>
+          {chargeYear
+            ? t("insuranceRevenueHint").replace("{year}", chargeYear)
+            : t("insuranceRevenueBeforeStart")
+                .replace("{year}", calendarYear)
+                .replace("{first}", String(INSURANCE_FIRST_YEAR))}
+        </CardDescription>
       </CardHeader>
       <CardContent>
         {rows.length === 0 ? (
@@ -119,7 +138,11 @@ export function RevenueInsuranceCard() {
                 <TableCell className="text-right tabular-nums">{formatInsuranceEuro(row.amount)}</TableCell>
                 <TableCell>
                   <Badge variant={row.status === "paid" ? "secondary" : "outline"}>
-                    {row.status === "paid" ? t("insurancePaid") : t("insuranceUnpaid")}
+                    {row.status === "not-due"
+                      ? t("insuranceNotDueYet").replace("{year}", String(INSURANCE_FIRST_YEAR))
+                      : row.status === "paid"
+                        ? t("insurancePaid")
+                        : t("insuranceUnpaid")}
                   </Badge>
                 </TableCell>
               </TableRow>

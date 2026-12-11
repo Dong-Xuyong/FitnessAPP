@@ -198,6 +198,11 @@ const translations = {
     insuranceRevenueEmpty: "No students with insurance.",
     insuranceStudentTitle: "Insurance",
     insuranceClearHint: "Leave the amount empty to hide insurance.",
+    insuranceStartsNote: "Insurance starts in {year}.",
+    insuranceBeforeStartHint: "You can save the amount now. The first year is {year} and starts unpaid.",
+    insuranceNotDueYet: "From {year}",
+    insuranceRevenueBeforeStart: "Nothing is due in {year}. Insurance starts in {first}.",
+    insuranceBesideBeforeStart: "Insurance {amount} · starts in {year}",
 
     // Dashboard
     welcomeCoach: "Welcome, Coach",
@@ -1442,6 +1447,11 @@ const translations = {
     insuranceRevenueEmpty: "Nenhum aluno com seguro.",
     insuranceStudentTitle: "Seguro",
     insuranceClearHint: "Deixe o valor vazio para não mostrar o seguro.",
+    insuranceStartsNote: "Seguro começa em {year}.",
+    insuranceBeforeStartHint: "Pode guardar o valor agora. O primeiro ano é {year} e começa por pagar.",
+    insuranceNotDueYet: "A partir de {year}",
+    insuranceRevenueBeforeStart: "Nada é devido em {year}. O seguro começa em {first}.",
+    insuranceBesideBeforeStart: "Seguro {amount} · começa em {year}",
 
     // Dashboard
     welcomeCoach: "Bem-vindo, Treinador",

@@ -7,10 +7,9 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { useFirestore, useUser } from "@/firebase";
 import { useI18n } from "@/lib/i18n";
 import {
-  insuranceAmountVisible,
-  lisbonInsuranceYear,
+  insuranceChargeYear,
   parseInsuranceAmount,
-  visibleInsuranceStatus,
+  presentStudentInsurance,
 } from "@/lib/student-insurance";
 import { insuranceYearFromDoc, studentInsuranceDoc } from "@/lib/student-insurance-store";
 import { formatInsuranceEuro } from "@/components/student-insurance/StudentInsurancePanel";
@@ -45,20 +44,30 @@ export function StudentInsuranceReadOnly({ monthly }: { monthly: number }) {
         }
         const rosterSnap = await getDoc(doc(fs, "personalTrainers", trainerId, "students", rosterId));
         const amount = parseInsuranceAmount(rosterSnap.data()?.insuranceAnnualAmount);
-        if (!insuranceAmountVisible(amount) || amount == null) {
+        const chargeYear = insuranceChargeYear(new Date());
+        const yearSnap = chargeYear
+          ? await getDoc(studentInsuranceDoc(fs, trainerId, rosterId, chargeYear))
+          : null;
+        const record =
+          chargeYear && yearSnap?.exists() ? insuranceYearFromDoc(chargeYear, yearSnap.data()) : null;
+        const view = presentStudentInsurance(new Date(), amount, record);
+        if (cancelled || view.mode === "hidden") {
           if (!cancelled) setLine(null);
           return;
         }
-        const year = lisbonInsuranceYear(new Date());
-        const yearSnap = await getDoc(studentInsuranceDoc(fs, trainerId, rosterId, year));
-        const record = yearSnap.exists() ? insuranceYearFromDoc(year, yearSnap.data()) : null;
-        const status = visibleInsuranceStatus(record);
-        if (cancelled) return;
+        if (view.mode === "before-start") {
+          setLine(
+            t("insuranceBesideBeforeStart")
+              .replace("{amount}", formatInsuranceEuro(view.amount))
+              .replace("{year}", view.firstYear)
+          );
+          return;
+        }
         setLine(
           t("insuranceBesideMembership")
             .replace("{monthly}", formatInsuranceEuro(monthly))
-            .replace("{amount}", formatInsuranceEuro(amount))
-            .replace("{status}", status === "paid" ? t("insurancePaid") : t("insuranceUnpaid"))
+            .replace("{amount}", formatInsuranceEuro(view.amount))
+            .replace("{status}", view.status === "paid" ? t("insurancePaid") : t("insuranceUnpaid"))
         );
       } catch {
         if (!cancelled) setLine(null);
