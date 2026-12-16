@@ -30,6 +30,7 @@ import type { Milestone } from "@/lib/types";
 import type { SessionSlotAttendance } from "@/lib/session-attendance-streak";
 import { maxAttendanceStreakForCandidates } from "@/lib/session-attendance-streak";
 import { normalizeVacationPeriods } from "@/lib/trainer-availability";
+import { isCoachBodyMetricSession } from "@/lib/coach-body-metrics";
 import { countCompletedWorkoutSessionsInMonth } from "@/lib/student-monthly-workout-completion";
 import { useStudentBillingData } from "@/hooks/use-student-billing-data";
 import { StudentPendingPaymentCard } from "@/components/student-billing/StudentPendingPaymentCard";
@@ -169,8 +170,11 @@ export default function StudentDashboardPage() {
             );
 
             const latestSessionTimestamp = sessionsSnap.docs.reduce((latest, sessionDoc) => {
-              const data: any = sessionDoc.data();
-              const timestamp = Date.parse(data?.completedAt || data?.date || data?.createdAt || "");
+              const data = sessionDoc.data() as Record<string, unknown>;
+              if (isCoachBodyMetricSession(data)) return latest;
+              const timestamp = Date.parse(
+                String(data.completedAt || data.date || data.createdAt || "")
+              );
               if (!Number.isFinite(timestamp)) return latest;
               return timestamp > latest ? timestamp : latest;
             }, 0);

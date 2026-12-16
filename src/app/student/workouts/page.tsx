@@ -18,10 +18,11 @@ import Link from "next/link";
 import { useUser, useFirestore, useCollection, useMemoFirebase } from "@/firebase";
 import { doc, getDoc, collection, getDocs, updateDoc } from "firebase/firestore";
 import { useToast } from "@/hooks/use-toast";
+import { isCoachBodyMetricSession } from "@/lib/coach-body-metrics";
 import {
   blocksForLogicalSession,
+  hasCompletedRealWorkoutSessionOnLocalDay,
   resolveStudentPresentStartPlans,
-  studentLocalCalendarDateKeyMs,
   type SessionAttendanceStatus,
   type SessionSlotAttendance,
 } from "@/lib/session-attendance-streak";
@@ -387,30 +388,24 @@ export default function StudentWorkoutsPage() {
           }
         }
 
-        const todayKey = studentLocalCalendarDateKeyMs(Date.now());
+        const nowMs = Date.now();
         let completedSessionToday = false;
         const sessionRows: Array<{
           workoutPlanId?: string;
           completedAt?: unknown;
           exercises?: unknown[];
+          source?: unknown;
         }> = [];
         for (const sd of sessionsSnap.docs) {
           const data = sd.data() as {
             completedAt?: unknown;
             workoutPlanId?: string;
             exercises?: unknown[];
+            source?: unknown;
           };
           sessionRows.push(data);
-          const ca = data.completedAt;
-          if (ca == null) continue;
-          let ms: number | null = null;
-          if (typeof ca === "object" && ca !== null && "toDate" in (ca as object) && typeof (ca as { toDate?: () => Date }).toDate === "function") {
-            ms = (ca as { toDate: () => Date }).toDate().getTime();
-          } else if (typeof ca === "string" && ca.trim()) {
-            ms = Date.parse(ca);
-          }
-          if (ms == null || !Number.isFinite(ms)) continue;
-          if (studentLocalCalendarDateKeyMs(ms) === todayKey) {
+          if (isCoachBodyMetricSession(data)) continue;
+          if (hasCompletedRealWorkoutSessionOnLocalDay([data], nowMs)) {
             completedSessionToday = true;
           }
         }
@@ -497,30 +492,24 @@ export default function StudentWorkoutsPage() {
           collection(db!, "personalTrainers", trainerId, "students", myId, "workoutSessions")
         );
         if (cancelled) return;
-        const todayKey = studentLocalCalendarDateKeyMs(Date.now());
+        const nowMs = Date.now();
         let completedSessionToday = false;
         const sessionRows: Array<{
           workoutPlanId?: string;
           completedAt?: unknown;
           exercises?: unknown[];
+          source?: unknown;
         }> = [];
         for (const sd of sessionsSnap.docs) {
           const data = sd.data() as {
             completedAt?: unknown;
             workoutPlanId?: string;
             exercises?: unknown[];
+            source?: unknown;
           };
           sessionRows.push(data);
-          const ca = data.completedAt;
-          if (ca == null) continue;
-          let ms: number | null = null;
-          if (typeof ca === "object" && ca !== null && "toDate" in (ca as object) && typeof (ca as { toDate?: () => Date }).toDate === "function") {
-            ms = (ca as { toDate: () => Date }).toDate().getTime();
-          } else if (typeof ca === "string" && ca.trim()) {
-            ms = Date.parse(ca);
-          }
-          if (ms == null || !Number.isFinite(ms)) continue;
-          if (studentLocalCalendarDateKeyMs(ms) === todayKey) {
+          if (isCoachBodyMetricSession(data)) continue;
+          if (hasCompletedRealWorkoutSessionOnLocalDay([data], nowMs)) {
             completedSessionToday = true;
           }
         }

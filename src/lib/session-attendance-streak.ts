@@ -3,6 +3,7 @@
  * Multi-block bookings (same logical session duplicated across consecutive slot docs) are deduped.
  */
 
+import { isCoachBodyMetricSession } from "@/lib/coach-body-metrics";
 import { isDateInVacation, type VacationPeriod } from "@/lib/trainer-availability";
 
 export type SessionAttendanceStatus = "pending" | "present" | "absent";
@@ -175,6 +176,44 @@ export function studentHasCoachPresentAccessForPlan(
 }
 
 export type PlanPresentCandidate = { id: string; sequenceStepIndex: number };
+
+function completedAtMsForTrainedToday(completedAt: unknown): number | null {
+  if (completedAt == null) return null;
+  if (
+    typeof completedAt === "object" &&
+    completedAt !== null &&
+    "toDate" in completedAt &&
+    typeof (completedAt as { toDate?: () => Date }).toDate === "function"
+  ) {
+    const ms = (completedAt as { toDate: () => Date }).toDate().getTime();
+    return Number.isFinite(ms) ? ms : null;
+  }
+  if (typeof completedAt === "string" && completedAt.trim()) {
+    const ms = Date.parse(completedAt);
+    return Number.isFinite(ms) ? ms : null;
+  }
+  return null;
+}
+
+/**
+ * True when a real workout (not a coach/student body-metric log) has `completedAt` on the
+ * local calendar day of `nowMs`. Body-metric docs share `workoutSessions` so charts keep
+ * working, but they must not count as "trained today".
+ */
+export function hasCompletedRealWorkoutSessionOnLocalDay(
+  sessions: ReadonlyArray<{ source?: unknown; completedAt?: unknown } | null | undefined>,
+  nowMs: number
+): boolean {
+  const todayKey = studentLocalCalendarDateKeyMs(nowMs);
+  for (const data of sessions) {
+    if (!data) continue;
+    if (isCoachBodyMetricSession(data)) continue;
+    const ms = completedAtMsForTrainedToday(data.completedAt);
+    if (ms == null) continue;
+    if (studentLocalCalendarDateKeyMs(ms) === todayKey) return true;
+  }
+  return false;
+}
 
 /**
  * Resolves which assigned plans may show "start" for the student today given coach `present`

@@ -127,7 +127,9 @@ export async function saveCoachBodyMetric(params: {
   });
 }
 
-export function isCoachBodyMetricSession(session: Record<string, unknown> | null | undefined): boolean {
+export function isCoachBodyMetricSession(
+  session: { source?: unknown } | null | undefined
+): boolean {
   return session?.source === "coach_body_metric";
 }
 
