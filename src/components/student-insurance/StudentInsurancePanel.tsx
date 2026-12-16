@@ -1,22 +1,27 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { onSnapshot } from "firebase/firestore";
+import { doc, onSnapshot, type Firestore } from "firebase/firestore";
 import { Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useI18n } from "@/lib/i18n";
 import {
   INSURANCE_FIRST_YEAR,
   insuranceAmountVisible,
   insuranceChargeYear,
+  insurancePayableYears,
+  insuranceYearIsPayable,
   lisbonInsuranceYear,
   parseInsuranceAmount,
   presentStudentInsurance,
+  visibleInsuranceStatus,
   type InsurancePresentation,
+  type InsuranceStatus,
   type InsuranceYearRecord,
 } from "@/lib/student-insurance";
 import {
@@ -26,7 +31,6 @@ import {
   setStudentInsurancePaid,
   studentInsuranceDoc,
 } from "@/lib/student-insurance-store";
-import { doc, type Firestore } from "firebase/firestore";
 
 export function formatInsuranceEuro(amount: number): string {
   const rounded = Math.round(amount * 100) / 100;
@@ -39,6 +43,8 @@ type CoachInsurance = {
   amount: number | null;
   calendarYear: string;
   beforeStart: boolean;
+  payableYears: string[];
+  records: Record<string, InsuranceYearRecord | null>;
   view: InsurancePresentation;
 };
 
@@ -48,29 +54,32 @@ export function useCoachStudentInsurance(
   studentId: string | undefined
 ): CoachInsurance {
   const [amount, setAmount] = useState<number | null>(null);
-  const [record, setRecord] = useState<InsuranceYearRecord | null>(null);
+  const [records, setRecords] = useState<Record<string, InsuranceYearRecord | null>>({});
   const [ready, setReady] = useState(false);
   const ensured = useRef("");
   const now = new Date();
   const calendarYear = lisbonInsuranceYear(now);
   const chargeYear = insuranceChargeYear(now);
+  const payableYears = insurancePayableYears(now);
+  const payableKey = payableYears.join(",");
 
   useEffect(() => {
     if (!db || !trainerUid || !studentId) {
       setAmount(null);
-      setRecord(null);
+      setRecords({});
       setReady(false);
       return;
     }
-    const studentRef = doc(db, "personalTrainers", trainerUid, "students", studentId);
+    const years = payableKey.split(",").filter(Boolean);
     let studentReady = false;
-    let yearReady = !chargeYear;
-    if (!chargeYear) setRecord(null);
+    const yearReady = new Set<string>();
+    setRecords({});
+    setReady(false);
     const mark = () => {
-      if (studentReady && yearReady) setReady(true);
+      if (studentReady && years.every((year) => yearReady.has(year))) setReady(true);
     };
     const unsubStudent = onSnapshot(
-      studentRef,
+      doc(db, "personalTrainers", trainerUid, "students", studentId),
       (snap) => {
         setAmount(parseInsuranceAmount(snap.data()?.insuranceAnnualAmount));
         studentReady = true;
@@ -82,28 +91,29 @@ export function useCoachStudentInsurance(
         mark();
       }
     );
-    const unsubYear = chargeYear
-      ? onSnapshot(
-          studentInsuranceDoc(db, trainerUid, studentId, chargeYear),
-          (snap) => {
-            setRecord(snap.exists() ? insuranceYearFromDoc(chargeYear, snap.data()) : null);
-            yearReady = true;
-            mark();
-          },
-          () => {
-            setRecord(null);
-            yearReady = true;
-            mark();
-          }
-        )
-      : () => {
-          setRecord(null);
-        };
+    const unsubYears = years.map((year) =>
+      onSnapshot(
+        studentInsuranceDoc(db, trainerUid, studentId, year),
+        (snap) => {
+          setRecords((prev) => ({
+            ...prev,
+            [year]: snap.exists() ? insuranceYearFromDoc(year, snap.data()) : null,
+          }));
+          yearReady.add(year);
+          mark();
+        },
+        () => {
+          setRecords((prev) => ({ ...prev, [year]: null }));
+          yearReady.add(year);
+          mark();
+        }
+      )
+    );
     return () => {
       unsubStudent();
-      unsubYear();
+      unsubYears.forEach((unsub) => unsub());
     };
-  }, [db, trainerUid, studentId, chargeYear]);
+  }, [db, trainerUid, studentId, payableKey]);
 
   useEffect(() => {
     if (!db || !trainerUid || !studentId || !chargeYear || !insuranceAmountVisible(amount) || amount == null) return;
@@ -116,12 +126,15 @@ export function useCoachStudentInsurance(
     });
   }, [db, trainerUid, studentId, amount, chargeYear]);
 
+  const chargeRecord = chargeYear ? (records[chargeYear] ?? null) : null;
   return {
     ready,
     amount,
     calendarYear,
     beforeStart: chargeYear == null,
-    view: presentStudentInsurance(new Date(), amount, chargeYear ? record : null),
+    payableYears,
+    records,
+    view: presentStudentInsurance(now, amount, chargeRecord),
   };
 }
 
@@ -153,6 +166,118 @@ export function InsuranceBesideMembership({
   );
 }
 
+function StudentInsuranceEditor({
+  beforeStart,
+  describedYear,
+  payableYears,
+  selectedYear,
+  onSelectedYear,
+  showPaid,
+  paid,
+  draft,
+  onDraft,
+  busy,
+  onSave,
+  onTogglePaid,
+}: {
+  beforeStart: boolean;
+  describedYear: string;
+  payableYears: string[];
+  selectedYear: string;
+  onSelectedYear: (year: string) => void;
+  showPaid: boolean;
+  paid: boolean;
+  draft: string;
+  onDraft: (value: string) => void;
+  busy: boolean;
+  onSave: () => void;
+  onTogglePaid: (paid: boolean) => void;
+}) {
+  const { t } = useI18n();
+  const chooseYear = payableYears.length > 1;
+  const checkboxLabel =
+    beforeStart || chooseYear
+      ? t("insurancePaidForYear").replace("{year}", selectedYear)
+      : t("insurancePaidCheckbox");
+  const statusLabel = paid ? t("insurancePaid") : t("insuranceUnpaid");
+
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle className="text-base">{t("insuranceTitle")}</CardTitle>
+        <CardDescription>
+          {beforeStart ? (
+            <>
+              {t("insuranceStartsNote").replace("{year}", String(INSURANCE_FIRST_YEAR))}{" "}
+              {t("insuranceBeforeStartHint").replace("{year}", String(INSURANCE_FIRST_YEAR))}
+            </>
+          ) : (
+            <>
+              {t("insuranceHint")} {t("insuranceYearLabel").replace("{year}", describedYear)}
+            </>
+          )}
+        </CardDescription>
+      </CardHeader>
+      <CardContent className="space-y-4">
+        <div className="space-y-2">
+          <Label htmlFor="insurance-amount">{t("insuranceAmountLabel")}</Label>
+          <Input
+            id="insurance-amount"
+            type="number"
+            inputMode="decimal"
+            min="0"
+            step="0.01"
+            value={draft}
+            onChange={(event) => onDraft(event.target.value)}
+            className="max-w-xs"
+          />
+          <p className="text-xs text-muted-foreground">{t("insuranceClearHint")}</p>
+        </div>
+        <Button type="button" onClick={onSave} disabled={busy} className="min-h-11">
+          {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : t("insuranceSave")}
+        </Button>
+        {showPaid && chooseYear ? (
+          <div className="space-y-2">
+            <Label htmlFor="insurance-pay-year">{t("insurancePrepayYear")}</Label>
+            <Select value={selectedYear} onValueChange={onSelectedYear} disabled={busy}>
+              <SelectTrigger id="insurance-pay-year" className="h-9 w-[6.5rem]" aria-label={t("insurancePrepayYear")}>
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {payableYears.map((year) => (
+                  <SelectItem key={year} value={year}>
+                    {year}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+        ) : null}
+        {showPaid ? (
+          <label className="flex min-h-11 items-center gap-3 rounded-md border px-3 py-2">
+            <Checkbox
+              checked={paid}
+              disabled={busy}
+              onCheckedChange={(checked) => onTogglePaid(checked === true)}
+              aria-label={checkboxLabel}
+            />
+            <span className="text-sm font-medium">{checkboxLabel}</span>
+            <span className="ml-auto text-sm text-muted-foreground">{statusLabel}</span>
+          </label>
+        ) : null}
+      </CardContent>
+    </Card>
+  );
+}
+
+function selectedInsuranceStatus(
+  records: Record<string, InsuranceYearRecord | null>,
+  year: string
+): InsuranceStatus {
+  const record = year ? records[year] : null;
+  return visibleInsuranceStatus(record && record.year === year ? record : null);
+}
+
 export function StudentInsurancePanel({
   db,
   trainerUid,
@@ -170,7 +295,12 @@ export function StudentInsurancePanel({
   const insurance = useCoachStudentInsurance(db, trainerUid, studentId);
   const [draft, setDraft] = useState("");
   const [busy, setBusy] = useState(false);
+  const [pickedYear, setPickedYear] = useState<string | null>(null);
   const seeded = useRef(false);
+  const selectedYear =
+    pickedYear && insurance.payableYears.includes(pickedYear)
+      ? pickedYear
+      : (insurance.payableYears[0] ?? "");
 
   useEffect(() => {
     if (!insurance.ready || seeded.current) return;
@@ -194,16 +324,19 @@ export function StudentInsurancePanel({
   };
 
   const togglePaid = async (paid: boolean) => {
-    if (!db || !trainerUid || insurance.view.mode !== "due") return;
+    if (!db || !trainerUid || insurance.amount == null || !selectedYear) return;
+    const now = new Date();
+    if (!insuranceYearIsPayable(now, selectedYear)) return;
     setBusy(true);
     try {
       await setStudentInsurancePaid(
         db,
         trainerUid,
         studentId,
-        insurance.view.year,
-        insurance.view.amount,
-        paid
+        selectedYear,
+        insurance.amount,
+        paid,
+        now
       );
     } catch (error) {
       console.error(error);
@@ -213,60 +346,26 @@ export function StudentInsurancePanel({
     }
   };
 
+  const showPaid =
+    insurance.ready &&
+    insurance.amount != null &&
+    selectedYear !== "" &&
+    (insurance.view.mode === "due" || insurance.view.mode === "before-start");
+
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle className="text-base">{t("insuranceTitle")}</CardTitle>
-        <CardDescription>
-          {insurance.beforeStart ? (
-            <>
-              {t("insuranceStartsNote").replace("{year}", String(INSURANCE_FIRST_YEAR))}{" "}
-              {t("insuranceBeforeStartHint").replace("{year}", String(INSURANCE_FIRST_YEAR))}
-            </>
-          ) : (
-            <>
-              {t("insuranceHint")}{" "}
-              {t("insuranceYearLabel").replace(
-                "{year}",
-                insurance.view.mode === "due" ? insurance.view.year : insurance.calendarYear
-              )}
-            </>
-          )}
-        </CardDescription>
-      </CardHeader>
-      <CardContent className="space-y-4">
-        <div className="space-y-2">
-          <Label htmlFor="insurance-amount">{t("insuranceAmountLabel")}</Label>
-          <Input
-            id="insurance-amount"
-            type="number"
-            inputMode="decimal"
-            min="0"
-            step="0.01"
-            value={draft}
-            onChange={(event) => setDraft(event.target.value)}
-            className="max-w-xs"
-          />
-          <p className="text-xs text-muted-foreground">{t("insuranceClearHint")}</p>
-        </div>
-        <Button type="button" onClick={() => void save()} disabled={busy} className="min-h-11">
-          {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : t("insuranceSave")}
-        </Button>
-        {insurance.view.mode === "due" ? (
-          <label className="flex min-h-11 items-center gap-3 rounded-md border px-3 py-2">
-            <Checkbox
-              checked={insurance.view.status === "paid"}
-              disabled={busy}
-              onCheckedChange={(checked) => void togglePaid(checked === true)}
-              aria-label={t("insurancePaidCheckbox")}
-            />
-            <span className="text-sm font-medium">{t("insurancePaidCheckbox")}</span>
-            <span className="ml-auto text-sm text-muted-foreground">
-              {insurance.view.status === "paid" ? t("insurancePaid") : t("insuranceUnpaid")}
-            </span>
-          </label>
-        ) : null}
-      </CardContent>
-    </Card>
+    <StudentInsuranceEditor
+      beforeStart={insurance.beforeStart}
+      describedYear={insurance.view.mode === "due" ? insurance.view.year : insurance.calendarYear}
+      payableYears={insurance.payableYears}
+      selectedYear={selectedYear}
+      onSelectedYear={setPickedYear}
+      showPaid={showPaid}
+      paid={selectedInsuranceStatus(insurance.records, selectedYear) === "paid"}
+      draft={draft}
+      onDraft={setDraft}
+      busy={busy}
+      onSave={() => void save()}
+      onTogglePaid={(paid) => void togglePaid(paid)}
+    />
   );
 }
