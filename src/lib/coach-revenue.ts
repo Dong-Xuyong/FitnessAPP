@@ -7,6 +7,16 @@ import {
   roundMoney,
 } from "@/lib/shop-billing";
 import {
+  INSURANCE_FIRST_YEAR,
+  insuranceAmountVisible,
+  insuranceChargeYear,
+  lisbonInsuranceYear,
+  parseInsuranceAmount,
+  presentStudentInsurance,
+  visibleInsuranceStatus,
+  type InsuranceYearRecord,
+} from "@/lib/student-insurance";
+import {
   currentBillingPeriod,
   nextBillingPeriod,
 } from "@/lib/roster-payment-status";
@@ -43,13 +53,24 @@ export type CoachRevenueRosterFields = {
   loyaltyDiscountAfterYears?: unknown;
   coachingStartedOn?: unknown;
   socioFee?: unknown;
+  blocked?: unknown;
+  insuranceAnnualAmount?: unknown;
 };
 
 export type CoachRevenueStudent = {
   id: string;
+  /** Linked auth uid (`userId`). Falls back to the roster id. */
+  studentId?: string;
+  /** Firestore id under `personalTrainers/{uid}/students`. Falls back to `id`. */
+  rosterId?: string;
   name: string;
   roster: CoachRevenueRosterFields;
   payments: CoachRevenuePayment[];
+  /**
+   * Year records from `students/{id}/insurance/{YYYY}`.
+   * Read-only: a missing year is not created here.
+   */
+  insurance?: InsuranceYearRecord[];
 };
 
 export type PaymentAmountSplit = {
@@ -103,6 +124,21 @@ export type ChartMonthPoint = {
   forecast: number;
 };
 
+export type OutstandingRevenueRow = {
+  studentId: string;
+  rosterId: string;
+  name: string;
+  type: "mensalidade" | "seguro";
+  /** Euro amount. Mensalidade uses base + shop + sócio, or `amount`. */
+  amount: number;
+  /** `YYYY-MM` for mensalidade, `YYYY` for seguro. */
+  period: string;
+  /** Billing month after the current one. */
+  future: boolean;
+  /** Blocked, or billing status other than active. */
+  inactive: boolean;
+};
+
 export type CoachRevenueSnapshot = {
   currentPeriod: string;
   nextPeriod: string;
@@ -110,6 +146,7 @@ export type CoachRevenueSnapshot = {
   thisMonthPending: number;
   nextMonthForecast: number;
   outstandingPending: number;
+  outstandingRows: OutstandingRevenueRow[];
   activeBilledStudents: number;
   payingStudentsThisMonth: number;
   collectionRate: number | null;
@@ -381,16 +418,126 @@ function currentPeriodMixFromStudents(
   return mix;
 }
 
-function outstandingPendingFromStudents(students: CoachRevenueStudent[]): number {
+function studentIdentity(student: CoachRevenueStudent): { studentId: string; rosterId: string } {
+  const rosterId = String(student.rosterId ?? "").trim() || student.id;
+  const studentId = String(student.studentId ?? "").trim() || rosterId;
+  return { studentId, rosterId };
+}
+
+function studentIsInactive(roster: CoachRevenueRosterFields): boolean {
+  return !isBillingActive(roster) || roster.blocked === true;
+}
+
+/**
+ * Unpaid Seguro for chargeable years up to the Lisbon calendar year.
+ * A missing current-year record is unpaid, matching Receitas insurance.
+ * A missing earlier year is not invented. Paid records, including a year
+ * paid before it starts, are never owed. Nothing is written.
+ */
+function outstandingInsuranceRows(
+  student: CoachRevenueStudent,
+  now: Date
+): OutstandingRevenueRow[] {
+  const rosterAmount = parseInsuranceAmount(student.roster.insuranceAnnualAmount);
+  if (!insuranceAmountVisible(rosterAmount) || rosterAmount == null) return [];
+
+  const chargeYear = insuranceChargeYear(now);
+  if (!chargeYear) return [];
+
+  const currentYear = Number(lisbonInsuranceYear(now));
+  if (!Number.isFinite(currentYear) || currentYear < INSURANCE_FIRST_YEAR) return [];
+
+  const { studentId, rosterId } = studentIdentity(student);
+  const inactive = studentIsInactive(student.roster);
+  const records = student.insurance ?? [];
+  const rows: OutstandingRevenueRow[] = [];
+
+  for (let yearNum = INSURANCE_FIRST_YEAR; yearNum <= currentYear; yearNum += 1) {
+    const year = String(yearNum);
+    const yearRecords = records.filter((record) => record.year === year);
+    if (yearRecords.some((record) => visibleInsuranceStatus(record) === "paid")) continue;
+
+    const unpaidAmount = yearRecords
+      .map((record) => parseInsuranceAmount(record.amount))
+      .find((amount) => insuranceAmountVisible(amount) && amount != null);
+
+    let amount: number | null = unpaidAmount ?? null;
+    if (amount == null && year === chargeYear) {
+      const presentation = presentStudentInsurance(now, rosterAmount, null);
+      if (
+        presentation.mode === "due" &&
+        presentation.status !== "paid" &&
+        insuranceAmountVisible(presentation.amount)
+      ) {
+        amount = presentation.amount;
+      }
+    }
+    if (amount == null || !(amount > 0)) continue;
+
+    rows.push({
+      studentId,
+      rosterId,
+      name: student.name,
+      type: "seguro",
+      amount: roundMoney(amount),
+      period: year,
+      future: false,
+      inactive,
+    });
+  }
+
+  return rows;
+}
+
+function compareOutstandingRows(a: OutstandingRevenueRow, b: OutstandingRevenueRow): number {
+  const byPeriod = (a.period || "9999-99").localeCompare(b.period || "9999-99");
+  if (byPeriod !== 0) return byPeriod;
+  const byName = a.name.localeCompare(b.name, "pt");
+  if (byName !== 0) return byName;
+  if (a.type !== b.type) return a.type === "mensalidade" ? -1 : 1;
+  return a.rosterId.localeCompare(b.rosterId) || a.studentId.localeCompare(b.studentId);
+}
+
+/**
+ * Same pass as the outstanding total: every unpaid payment row is summed,
+ * including future months. Zero totals are omitted from the list because
+ * `splitPaymentAmounts` contributes nothing to the total.
+ */
+function outstandingFromStudents(
+  students: CoachRevenueStudent[],
+  now: Date
+): { total: number; rows: OutstandingRevenueRow[] } {
+  const currentPeriod = currentBillingPeriod(now);
   let total = 0;
+  const rows: OutstandingRevenueRow[] = [];
+
   for (const student of students) {
+    const { studentId, rosterId } = studentIdentity(student);
+    const inactive = studentIsInactive(student.roster);
+
     for (const payment of student.payments) {
       if (normalizedPaymentPaid(payment.status)) continue;
       const split = splitPaymentAmounts(payment);
       total = roundMoney(total + split.total);
+      if (!(split.total > 0)) continue;
+      const period = canonicalBillingPeriodYm(payment.period) ?? "";
+      rows.push({
+        studentId,
+        rosterId,
+        name: student.name,
+        type: "mensalidade",
+        amount: split.total,
+        period,
+        future: period !== "" && period > currentPeriod,
+        inactive,
+      });
     }
+
+    rows.push(...outstandingInsuranceRows(student, now));
   }
-  return total;
+
+  rows.sort(compareOutstandingRows);
+  return { total, rows };
 }
 
 function methodMixForYear(
@@ -493,13 +640,16 @@ export function buildCoachRevenueSnapshot(
     (s) => isBillingActive(s.roster) && resolveMonthlyRate(s.roster) > 0
   ).length;
 
+  const outstanding = outstandingFromStudents(students, now);
+
   return {
     currentPeriod,
     nextPeriod,
     thisMonthCollected: currentMonth.collected,
     thisMonthPending: roundMoney(mix.pending + mix.overdue),
     nextMonthForecast,
-    outstandingPending: outstandingPendingFromStudents(students),
+    outstandingPending: outstanding.total,
+    outstandingRows: outstanding.rows,
     activeBilledStudents,
     payingStudentsThisMonth: currentMonth.payingStudentCount,
     collectionRate,
