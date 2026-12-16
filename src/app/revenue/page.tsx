@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
+import Link from "next/link";
 import { collection, getDocs } from "firebase/firestore";
 import { Banknote, Loader2, TrendingUp, Users, Wallet } from "lucide-react";
 import { Navigation } from "@/components/Navigation";
@@ -22,7 +23,15 @@ import {
   paymentFromDoc,
   type CoachRevenueSnapshot,
   type CoachRevenueStudent,
+  type OutstandingRevenueRow,
 } from "@/lib/coach-revenue";
+import { roundMoney } from "@/lib/shop-billing";
+import {
+  INSURANCE_COLLECTION,
+  visibleInsuranceStatus,
+  type InsuranceYearRecord,
+} from "@/lib/student-insurance";
+import { insuranceYearFromDoc } from "@/lib/student-insurance-store";
 import {
   CoachRevenueMethodChart,
   CoachRevenueMixChart,
@@ -62,6 +71,112 @@ function formatSignedPercent(n: number | null): string {
   if (n == null || !Number.isFinite(n)) return "—";
   const sign = n > 0 ? "+" : "";
   return `${sign}${n.toFixed(0)}%`;
+}
+
+function formatOutstandingPeriod(row: OutstandingRevenueRow, locale: string): string {
+  if (!row.period) return "—";
+  if (row.type === "seguro") {
+    const year = Number(row.period);
+    if (!Number.isInteger(year)) return row.period;
+    return new Date(year, 0, 1).toLocaleDateString(locale === "pt" ? "pt-PT" : "en-US", {
+      year: "numeric",
+    });
+  }
+  return formatRevenuePeriodLabel(row.period, locale);
+}
+
+function insuranceRecordsFromDocs(
+  docs: ReadonlyArray<{ id: string; data: () => unknown }>
+): InsuranceYearRecord[] {
+  const records: InsuranceYearRecord[] = [];
+  for (const entry of docs) {
+    const data = (entry.data() ?? {}) as Record<string, unknown>;
+    const parsed = insuranceYearFromDoc(entry.id, data);
+    if (parsed) {
+      records.push(parsed);
+      continue;
+    }
+    if (visibleInsuranceStatus(data) !== "paid") continue;
+    const year = typeof data.year === "string" && data.year.trim() ? data.year.trim() : entry.id;
+    if (!/^\d{4}$/.test(year)) continue;
+    records.push({
+      year,
+      amount: 0,
+      status: "paid",
+      paidAt: typeof data.paidAt === "string" ? data.paidAt : null,
+    });
+  }
+  return records;
+}
+
+function OutstandingBreakdown({
+  rows,
+  membershipTotal,
+}: {
+  rows: OutstandingRevenueRow[];
+  membershipTotal: number;
+}) {
+  const { t, locale } = useI18n();
+  const insuranceRows = rows.filter((row) => row.type === "seguro");
+  const insuranceTotal = insuranceRows.reduce((sum, row) => roundMoney(sum + row.amount), 0);
+
+  if (rows.length === 0) {
+    return <p className="text-xs text-muted-foreground mt-3">{t("revenueOutstandingEmpty")}</p>;
+  }
+
+  return (
+    <div className="mt-3 border-t pt-3 space-y-2">
+      <ul className="max-h-64 overflow-y-auto space-y-2.5 pr-0.5">
+        {rows.map((row, index) => (
+          <li
+            key={`${row.rosterId}-${row.type}-${row.period}-${index}`}
+            className="flex items-start justify-between gap-2 text-sm"
+          >
+            <div className="min-w-0">
+              <div className="flex flex-wrap items-center gap-1">
+                <Link
+                  href={`/students/${row.rosterId}?tab=billing`}
+                  className="font-medium break-words hover:underline underline-offset-2"
+                >
+                  {row.name}
+                </Link>
+                {row.inactive ? (
+                  <Badge variant="outline" className="text-[10px] px-1.5 py-0">
+                    {t("revenueOutstandingInactive")}
+                  </Badge>
+                ) : null}
+                {row.future ? (
+                  <Badge variant="secondary" className="text-[10px] px-1.5 py-0">
+                    {t("revenueOutstandingNextMonth")}
+                  </Badge>
+                ) : null}
+              </div>
+              <p className="text-xs text-muted-foreground">
+                {row.type === "seguro" ? t("revenueOutstandingInsurance") : t("revenueOutstandingMembership")}
+                {" · "}
+                {formatOutstandingPeriod(row, locale)}
+              </p>
+            </div>
+            <span className="shrink-0 tabular-nums font-medium">{formatEuro(row.amount)}</span>
+          </li>
+        ))}
+      </ul>
+      {insuranceRows.length > 0 ? (
+        <div className="space-y-1 border-t pt-2 text-xs">
+          <div className="flex items-baseline justify-between gap-2">
+            <span className="text-muted-foreground">{t("revenueOutstandingInsuranceSubtotal")}</span>
+            <span className="shrink-0 tabular-nums font-medium">{formatEuro(insuranceTotal)}</span>
+          </div>
+          <div className="flex items-baseline justify-between gap-2">
+            <span className="font-medium">{t("revenueOutstandingCombined")}</span>
+            <span className="shrink-0 tabular-nums font-semibold">
+              {formatEuro(roundMoney(membershipTotal + insuranceTotal))}
+            </span>
+          </div>
+        </div>
+      ) : null}
+    </div>
+  );
 }
 
 type RosterRow = Record<string, unknown> & { id: string };
@@ -109,11 +224,16 @@ export default function CoachRevenuePage() {
     setLoadingPayments(true);
     try {
       const students: CoachRevenueStudent[] = await mapPool(rosterRows, 6, async (row) => {
-        const paymentsSnap = await getDocs(
-          collection(fs, "personalTrainers", trainerUid, "students", row.id, "payments")
-        );
+        const studentPath = ["personalTrainers", trainerUid, "students", row.id] as const;
+        const [paymentsSnap, insuranceSnap] = await Promise.all([
+          getDocs(collection(fs, ...studentPath, "payments")),
+          getDocs(collection(fs, ...studentPath, INSURANCE_COLLECTION)),
+        ]);
+        const userId = typeof row.userId === "string" ? row.userId.trim() : "";
         return {
           id: row.id,
+          rosterId: row.id,
+          studentId: userId || row.id,
           name: getStudentDisplayName(row, nameFallback),
           roster: {
             billingStatus: row.billingStatus,
@@ -127,8 +247,11 @@ export default function CoachRevenuePage() {
             loyaltyDiscountAfterYears: row.loyaltyDiscountAfterYears,
             coachingStartedOn: row.coachingStartedOn,
             socioFee: row.socioFee,
+            blocked: row.blocked,
+            insuranceAnnualAmount: row.insuranceAnnualAmount,
           },
           payments: paymentsSnap.docs.map((d) => paymentFromDoc(d.id, d.data() as Record<string, unknown>)),
+          insurance: insuranceRecordsFromDocs(insuranceSnap.docs),
         };
       });
       setSnapshot(buildCoachRevenueSnapshot(students));
@@ -161,6 +284,7 @@ export default function CoachRevenuePage() {
     (snapshot.thisMonthCollected > 0 ||
       snapshot.nextMonthForecast > 0 ||
       snapshot.outstandingPending > 0 ||
+      snapshot.outstandingRows.length > 0 ||
       snapshot.monthTable.some((m) => m.collected > 0 || m.pending > 0));
 
   return (
@@ -204,7 +328,7 @@ export default function CoachRevenuePage() {
                   </p>
                 </CardContent>
               </Card>
-              <Card>
+              <Card className="min-w-0 sm:col-span-2">
                 <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
                   <CardTitle className="text-sm font-medium">{t("revenueOutstanding")}</CardTitle>
                   <Banknote className="h-4 w-4 text-muted-foreground" />
@@ -212,6 +336,10 @@ export default function CoachRevenuePage() {
                 <CardContent>
                   <p className="text-2xl font-bold tabular-nums">{formatEuro(snapshot.outstandingPending)}</p>
                   <p className="text-xs text-muted-foreground mt-1">{t("revenueOutstandingHint")}</p>
+                  <OutstandingBreakdown
+                    rows={snapshot.outstandingRows}
+                    membershipTotal={snapshot.outstandingPending}
+                  />
                 </CardContent>
               </Card>
               <Card>
