@@ -5,11 +5,14 @@ import {
   applyInsurancePaidToggle,
   insuranceAmountVisible,
   insuranceChargeYear,
+  insurancePayableYears,
   insuranceYearIsChargeable,
+  insuranceYearIsPayable,
   insuranceYearsToEnsure,
   lisbonInsuranceYear,
   newInsuranceYearRecord,
   parseInsuranceAmount,
+  planInsurancePaidWrite,
   presentStudentInsurance,
   visibleInsuranceStatus,
   type InsuranceYearRecord,
@@ -112,6 +115,102 @@ describe("student insurance year", () => {
     assert.equal(parseInsuranceAmount("15,5"), 15.5);
     assert.equal(parseInsuranceAmount(15.555), 15.56);
     assert.equal(insuranceAmountVisible(15), true);
+  });
+
+  it("in December 2026, ticking writes 2027 as paid", () => {
+    const dec2026 = new Date("2026-12-15T15:00:00.000Z");
+    const march2026 = new Date("2026-03-01T12:00:00.000Z");
+    assert.equal(lisbonInsuranceYear(dec2026), "2026");
+    assert.deepEqual(insurancePayableYears(march2026), ["2027"]);
+    assert.deepEqual(insurancePayableYears(dec2026), ["2027"]);
+    assert.equal(insuranceYearIsPayable(dec2026, "2027"), true);
+    assert.equal(insuranceYearIsPayable(dec2026, "2026"), false);
+    assert.equal(insuranceYearIsPayable(dec2026, "2028"), false);
+    const paidAt = "2026-12-15T15:00:00.000Z";
+    const write = planInsurancePaidWrite(dec2026, "2027", 15, true, paidAt, null);
+    assert.ok(write);
+    assert.equal(write.year, "2027");
+    assert.deepEqual(write.createUnpaid, {
+      year: "2027",
+      amount: 15,
+      status: "unpaid",
+      paidAt: null,
+    });
+    assert.deepEqual(write.record, {
+      year: "2027",
+      amount: 15,
+      status: "paid",
+      paidAt,
+    });
+    const untick = planInsurancePaidWrite(dec2026, "2027", 15, false, paidAt, write.record);
+    assert.ok(untick);
+    assert.equal(untick.createUnpaid, null);
+    assert.equal(untick.record.status, "unpaid");
+    assert.equal(untick.record.paidAt, null);
+    assert.equal(untick.record.amount, 15);
+    assert.equal(planInsurancePaidWrite(dec2026, "2028", 15, true, paidAt, null), null);
+  });
+
+  it("on 1 Jan 2027 ensure keeps a prepaid record and the status stays paid", () => {
+    const paidAt = "2026-12-20T10:00:00.000Z";
+    const prepaid: InsuranceYearRecord = {
+      year: "2027",
+      amount: 15,
+      status: "paid",
+      paidAt,
+    };
+    assert.deepEqual(insuranceYearsToEnsure(["2027"], "2027", 15), []);
+    const ensured = presentStudentInsurance(startOf2027, 15, prepaid);
+    assert.deepEqual(ensured, { mode: "due", year: "2027", amount: 15, status: "paid" });
+    assert.equal(visibleInsuranceStatus(prepaid), "paid");
+    const openedAgain = presentStudentInsurance(startOf2027, 15, prepaid);
+    assert.equal(openedAgain.mode, "due");
+    if (openedAgain.mode === "due") assert.equal(openedAgain.status, "paid");
+  });
+
+  it("in December 2027 the selector offers 2027 and 2028 and writes the chosen year", () => {
+    const dec2027 = new Date("2027-12-15T15:00:00.000Z");
+    const decFirst = new Date("2027-12-01T00:30:00.000Z");
+    assert.deepEqual(insurancePayableYears(decFirst), ["2027", "2028"]);
+    assert.deepEqual(insurancePayableYears(dec2027), ["2027", "2028"]);
+    const paidAt = "2027-12-15T15:00:00.000Z";
+    const current = planInsurancePaidWrite(dec2027, "2027", 20, true, paidAt, null);
+    const next = planInsurancePaidWrite(dec2027, "2028", 20, true, paidAt, null);
+    assert.equal(current?.record.year, "2027");
+    assert.equal(current?.record.status, "paid");
+    assert.equal(current?.record.amount, 20);
+    assert.equal(next?.createUnpaid?.year, "2028");
+    assert.equal(next?.createUnpaid?.status, "unpaid");
+    assert.equal(next?.record.year, "2028");
+    assert.equal(next?.record.status, "paid");
+    assert.equal(next?.record.amount, 20);
+    assert.equal(next?.record.paidAt, paidAt);
+    assert.equal(planInsurancePaidWrite(dec2027, "2026", 20, true, paidAt, null), null);
+    assert.equal(planInsurancePaidWrite(dec2027, "2029", 20, true, paidAt, null), null);
+    assert.ok(next);
+    assert.deepEqual(insuranceYearsToEnsure(["2028"], "2028", 20), []);
+    const opened = presentStudentInsurance(startOf2028, 20, next.record);
+    assert.equal(opened.mode, "due");
+    if (opened.mode === "due") {
+      assert.equal(opened.year, "2028");
+      assert.equal(opened.status, "paid");
+    }
+  });
+
+  it("in June 2027 only the current year can be marked paid", () => {
+    const jun2027 = new Date("2027-06-15T11:00:00.000Z");
+    const endOfNovember = new Date("2027-11-30T22:30:00.000Z");
+    assert.equal(lisbonInsuranceYear(jun2027), "2027");
+    assert.deepEqual(insurancePayableYears(jun2027), ["2027"]);
+    assert.deepEqual(insurancePayableYears(endOfNovember), ["2027"]);
+    assert.equal(insuranceYearIsPayable(jun2027, "2027"), true);
+    assert.equal(insuranceYearIsPayable(jun2027, "2028"), false);
+    const paidAt = "2027-06-15T11:00:00.000Z";
+    assert.equal(planInsurancePaidWrite(jun2027, "2028", 15, true, paidAt, null), null);
+    const current = planInsurancePaidWrite(jun2027, "2027", 15, true, paidAt, null);
+    assert.equal(current?.record.year, "2027");
+    assert.equal(current?.record.status, "paid");
+    assert.equal(current?.record.amount, 15);
   });
 
   it("toggles Pago on and back to Por pagar", () => {

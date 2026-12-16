@@ -14,6 +14,7 @@ import {
   insuranceYearIsChargeable,
   insuranceYearsToEnsure,
   parseInsuranceAmount,
+  planInsurancePaidWrite,
   type InsuranceYearRecord,
 } from "@/lib/student-insurance";
 
@@ -85,18 +86,28 @@ export async function saveStudentInsuranceAmount(
   }
 }
 
+/**
+ * Mark one year paid or unpaid.
+ * `year` is explicit and must be payable at `now`: the current charge year,
+ * the next year during December, or the first year while nothing is due yet.
+ * The year is created unpaid first when it is missing (rules reject a paid create),
+ * then updated. An existing year, including one paid in advance, is not recreated.
+ */
 export async function setStudentInsurancePaid(
   db: Firestore,
   trainerUid: string,
   studentId: string,
   year: string,
   amount: number,
-  paid: boolean
+  paid: boolean,
+  now: Date = new Date()
 ): Promise<void> {
-  if (!insuranceYearIsChargeable(year)) return;
+  const plan = planInsurancePaidWrite(now, year, amount, paid, now.toISOString(), null);
+  if (!plan) return;
   await ensureStudentInsuranceYear(db, trainerUid, studentId, amount, year);
   await updateDoc(studentInsuranceDoc(db, trainerUid, studentId, year), {
-    status: paid ? "paid" : "unpaid",
-    paidAt: paid ? new Date().toISOString() : null,
+    amount: plan.record.amount,
+    status: plan.record.status,
+    paidAt: plan.record.paidAt,
   });
 }
