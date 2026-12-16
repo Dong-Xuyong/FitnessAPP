@@ -1,3 +1,5 @@
+import { isCoachBodyMetricSession } from "@/lib/coach-body-metrics";
+
 /** Same rules as student workout history: session counts when `completedAt` is set. */
 export function parseSessionCompletedAtMs(completedAt: unknown): number | null {
   if (completedAt == null) return null;
@@ -25,6 +27,7 @@ export function countCompletedWorkoutSessionsInMonth(
   const month = referenceDate.getMonth();
   const year = referenceDate.getFullYear();
   return sessionDocs.filter((s) => {
+    if (isCoachBodyMetricSession(s.data)) return false;
     const ms = parseSessionCompletedAtMs(s.data.completedAt);
     if (ms == null) return false;
     const d = new Date(ms);

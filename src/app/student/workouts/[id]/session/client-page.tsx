@@ -30,9 +30,10 @@ import {
   commitFinishedWorkoutSession,
   exerciseHasLoggedSet,
 } from "@/lib/workout-session-finish";
+import { isCoachBodyMetricSession } from "@/lib/coach-body-metrics";
 import {
+  hasCompletedRealWorkoutSessionOnLocalDay,
   studentHasCoachPresentAccessForPlan,
-  studentLocalCalendarDateKeyMs,
   type SessionSlotAttendance,
 } from "@/lib/session-attendance-streak";
 import { normalizeVacationPeriods } from "@/lib/trainer-availability";
@@ -302,20 +303,12 @@ export default function WorkoutSessionPage({ workoutId }: { workoutId: string })
     ]);
     const slots = slotsSnap.docs.map((d) => ({ id: d.id, ...d.data() })) as SessionSlotAttendance[];
     const vacationPeriods = normalizeVacationPeriods(trainerSnap.data()?.vacationPeriods);
-    const todayK = studentLocalCalendarDateKeyMs(Date.now());
+    const nowMs = Date.now();
     let completedSessionToday = false;
     for (const docSn of sessionsSnap.docs) {
-      const data = docSn.data() as { completedAt?: unknown };
-      const ca = data.completedAt;
-      if (ca == null) continue;
-      let ms: number | null = null;
-      if (typeof ca === "object" && ca !== null && "toDate" in (ca as object) && typeof (ca as { toDate?: () => Date }).toDate === "function") {
-        ms = (ca as { toDate: () => Date }).toDate().getTime();
-      } else if (typeof ca === "string" && ca.trim()) {
-        ms = Date.parse(ca);
-      }
-      if (ms == null || !Number.isFinite(ms)) continue;
-      if (studentLocalCalendarDateKeyMs(ms) === todayK) {
+      const data = docSn.data() as { completedAt?: unknown; source?: unknown };
+      if (isCoachBodyMetricSession(data)) continue;
+      if (hasCompletedRealWorkoutSessionOnLocalDay([data], nowMs)) {
         completedSessionToday = true;
         break;
       }

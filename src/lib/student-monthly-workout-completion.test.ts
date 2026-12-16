@@ -25,4 +25,24 @@ describe("countCompletedWorkoutSessionsInMonth", () => {
       Date.parse("2026-05-10T10:00:00.000Z")
     );
   });
+
+  it("excludes coach body-metric sessions from the monthly workout count", () => {
+    const ref = new Date(2026, 4, 15, 12, 0, 0);
+    const inMonth = new Date(2026, 4, 10, 10, 0, 0).toISOString();
+    const n = countCompletedWorkoutSessionsInMonth(
+      [
+        { data: { completedAt: inMonth, source: "coach_body_metric", exercises: [] } },
+        { data: { completedAt: inMonth, workoutPlanId: "plan-1", exercises: [{ name: "Squat" }] } },
+        {
+          data: {
+            completedAt: inMonth,
+            source: "coach_body_metric",
+            weightKg: 80,
+          },
+        },
+      ],
+      ref
+    );
+    assert.equal(n, 1);
+  });
 });
