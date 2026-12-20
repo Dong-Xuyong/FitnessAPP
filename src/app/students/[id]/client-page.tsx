@@ -2268,6 +2268,7 @@ export default function StudentDetailPage({ id }: { id: string }) {
   const lastSessionAt = useMemo(() => {
     let latest = 0;
     for (const session of workoutSessions || []) {
+      if (isCoachBodyMetricSession(session)) continue;
       const raw = session.completedAt || session.startedAt || session.date || "";
       const ts = Date.parse(raw);
       if (Number.isFinite(ts) && ts > latest) latest = ts;
