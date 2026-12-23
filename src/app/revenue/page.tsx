@@ -3,10 +3,12 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { collection, getDocs } from "firebase/firestore";
-import { Banknote, Loader2, TrendingUp, Users, Wallet } from "lucide-react";
+import { Banknote, ChevronRight, ShieldCheck, TrendingUp, Users, Wallet } from "lucide-react";
 import { Navigation } from "@/components/Navigation";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
+import { RevenuePageSkeleton } from "@/components/ui/page-skeletons";
+import { cn } from "@/lib/utils";
 import {
   Table,
   TableBody,
@@ -121,55 +123,77 @@ function OutstandingBreakdown({
   const insuranceTotal = insuranceRows.reduce((sum, row) => roundMoney(sum + row.amount), 0);
 
   if (rows.length === 0) {
-    return <p className="text-xs text-muted-foreground mt-3">{t("revenueOutstandingEmpty")}</p>;
+    return (
+      <div className="mt-4 rounded-xl border border-dashed border-border/80 bg-muted/20 px-4 py-4 text-center">
+        <p className="text-xs font-medium text-muted-foreground">{t("revenueOutstandingEmpty")}</p>
+      </div>
+    );
   }
 
   return (
-    <div className="mt-3 border-t pt-3 space-y-2">
-      <ul className="max-h-64 overflow-y-auto space-y-2.5 pr-0.5">
+    <div className="mt-4 border-t border-border/70 pt-3.5 space-y-3">
+      <ul className="max-h-72 overflow-y-auto space-y-2 pr-0.5">
         {rows.map((row, index) => (
-          <li
-            key={`${row.rosterId}-${row.type}-${row.period}-${index}`}
-            className="flex items-start justify-between gap-2 text-sm"
-          >
-            <div className="min-w-0">
-              <div className="flex flex-wrap items-center gap-1">
-                <Link
-                  href={`/students/${row.rosterId}?tab=billing`}
-                  className="font-medium break-words hover:underline underline-offset-2"
-                >
-                  {row.name}
-                </Link>
-                {row.inactive ? (
-                  <Badge variant="outline" className="text-[10px] px-1.5 py-0">
-                    {t("revenueOutstandingInactive")}
+          <li key={`${row.rosterId}-${row.type}-${row.period}-${index}`}>
+            <Link
+              href={`/students/${row.rosterId}?tab=billing`}
+              className="group flex items-center justify-between gap-3 rounded-xl border border-border/60 bg-background/60 px-3 py-2.5 text-sm transition-all duration-150 hover:border-primary/35 hover:bg-card hover:shadow-sm touch-manipulation"
+            >
+              <div className="min-w-0 flex-1">
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <span className="font-semibold break-words group-hover:text-primary transition-colors">
+                    {row.name}
+                  </span>
+                  {row.inactive ? (
+                    <Badge variant="outline" className="text-[10px] h-5 px-1.5 py-0">
+                      {t("revenueOutstandingInactive")}
+                    </Badge>
+                  ) : null}
+                  {row.future ? (
+                    <Badge variant="secondary" className="text-[10px] h-5 px-1.5 py-0">
+                      {t("revenueOutstandingNextMonth")}
+                    </Badge>
+                  ) : null}
+                </div>
+                <div className="mt-1 flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">
+                  <Badge
+                    variant="outline"
+                    className={cn(
+                      "text-[10px] h-4.5 px-1.5 py-0 font-medium",
+                      row.type === "seguro"
+                        ? "bg-sky-500/10 text-sky-700 border-sky-500/25 dark:text-sky-300"
+                        : "bg-amber-500/10 text-amber-800 border-amber-500/25 dark:text-amber-300"
+                    )}
+                  >
+                    {row.type === "seguro" ? (
+                      <ShieldCheck className="mr-1 h-2.5 w-2.5 inline" />
+                    ) : null}
+                    {row.type === "seguro"
+                      ? t("revenueOutstandingInsurance")
+                      : t("revenueOutstandingMembership")}
                   </Badge>
-                ) : null}
-                {row.future ? (
-                  <Badge variant="secondary" className="text-[10px] px-1.5 py-0">
-                    {t("revenueOutstandingNextMonth")}
-                  </Badge>
-                ) : null}
+                  <span className="tabular-nums">{formatOutstandingPeriod(row, locale)}</span>
+                </div>
               </div>
-              <p className="text-xs text-muted-foreground">
-                {row.type === "seguro" ? t("revenueOutstandingInsurance") : t("revenueOutstandingMembership")}
-                {" · "}
-                {formatOutstandingPeriod(row, locale)}
-              </p>
-            </div>
-            <span className="shrink-0 tabular-nums font-medium">{formatEuro(row.amount)}</span>
+              <div className="flex items-center gap-1.5 shrink-0">
+                <span className="tabular-nums font-bold text-foreground">
+                  {formatEuro(row.amount)}
+                </span>
+                <ChevronRight className="h-4 w-4 text-muted-foreground/60 transition-transform duration-150 group-hover:translate-x-0.5 group-hover:text-primary" />
+              </div>
+            </Link>
           </li>
         ))}
       </ul>
       {insuranceRows.length > 0 ? (
-        <div className="space-y-1 border-t pt-2 text-xs">
+        <div className="space-y-1.5 rounded-xl border border-border/70 bg-muted/35 px-3.5 py-2.5 text-xs">
           <div className="flex items-baseline justify-between gap-2">
             <span className="text-muted-foreground">{t("revenueOutstandingInsuranceSubtotal")}</span>
-            <span className="shrink-0 tabular-nums font-medium">{formatEuro(insuranceTotal)}</span>
+            <span className="shrink-0 tabular-nums font-semibold">{formatEuro(insuranceTotal)}</span>
           </div>
-          <div className="flex items-baseline justify-between gap-2">
-            <span className="font-medium">{t("revenueOutstandingCombined")}</span>
-            <span className="shrink-0 tabular-nums font-semibold">
+          <div className="flex items-baseline justify-between gap-2 border-t border-border/60 pt-1.5">
+            <span className="font-semibold text-foreground">{t("revenueOutstandingCombined")}</span>
+            <span className="shrink-0 tabular-nums text-sm font-bold text-foreground">
               {formatEuro(roundMoney(membershipTotal + insuranceTotal))}
             </span>
           </div>
@@ -272,9 +296,7 @@ export default function CoachRevenuePage() {
   if (isUserLoading) {
     return (
       <Navigation>
-        <div className="flex items-center justify-center h-[60vh]">
-          <Loader2 className="h-8 w-8 animate-spin text-primary" />
-        </div>
+        <RevenuePageSkeleton />
       </Navigation>
     );
   }
@@ -290,37 +312,70 @@ export default function CoachRevenuePage() {
   return (
     <Navigation>
       <div className="space-y-6 min-w-0">
-        {waitingForData ? (
-          <div className="flex items-center justify-center h-[40vh]">
-            <Loader2 className="h-8 w-8 animate-spin text-primary" />
+        <div className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
+          <div>
+            <h1 className="font-headline text-2xl sm:text-3xl font-bold tracking-tight">
+              {t("revenue")}
+            </h1>
+            {snapshot && (snapshot.momPercent != null || snapshot.yoyPercent != null) && snapshot.lastClosedPeriod ? (
+              <p className="mt-1 text-xs sm:text-sm text-muted-foreground tabular-nums">
+                {t("revenueClosedMonthStats")
+                  .replace("{period}", formatRevenuePeriodLabel(snapshot.lastClosedPeriod, locale))
+                  .replace("{mom}", formatSignedPercent(snapshot.momPercent))
+                  .replace("{yoy}", formatSignedPercent(snapshot.yoyPercent))}
+              </p>
+            ) : null}
           </div>
+          {snapshot ? (
+            <Badge variant="secondary" className="w-fit text-xs font-medium capitalize tabular-nums">
+              {formatRevenuePeriodLabel(snapshot.currentPeriod, locale)}
+            </Badge>
+          ) : null}
+        </div>
+
+        {waitingForData ? (
+          <RevenuePageSkeleton />
         ) : snapshot && hasActivity ? (
           <>
             <AppUsageFeeLedger />
             <RevenueInsuranceCard />
-            <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-              <Card>
+
+            <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+              <Card className="border-primary/20 bg-gradient-to-br from-primary/[0.06] via-card to-card">
                 <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                  <CardTitle className="text-sm font-medium">{t("revenueThisMonth")}</CardTitle>
-                  <Wallet className="h-4 w-4 text-muted-foreground" />
+                  <CardTitle className="text-sm font-medium text-muted-foreground">
+                    {t("revenueThisMonth")}
+                  </CardTitle>
+                  <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary/12 text-primary">
+                    <Wallet className="h-4 w-4" />
+                  </span>
                 </CardHeader>
                 <CardContent>
-                  <p className="text-2xl font-bold tabular-nums">{formatEuro(snapshot.thisMonthCollected)}</p>
-                  <p className="text-xs text-muted-foreground mt-1">
+                  <p className="font-headline text-2xl sm:text-3xl font-bold tabular-nums">
+                    {formatEuro(snapshot.thisMonthCollected)}
+                  </p>
+                  <p className="text-xs text-muted-foreground mt-1.5 tabular-nums">
                     {t("revenueThisMonthHint")
                       .replace("{period}", formatRevenuePeriodLabel(snapshot.currentPeriod, locale))
                       .replace("{pending}", formatEuro(snapshot.thisMonthPending))}
                   </p>
                 </CardContent>
               </Card>
+
               <Card>
                 <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                  <CardTitle className="text-sm font-medium">{t("revenueNextMonthForecast")}</CardTitle>
-                  <TrendingUp className="h-4 w-4 text-muted-foreground" />
+                  <CardTitle className="text-sm font-medium text-muted-foreground">
+                    {t("revenueNextMonthForecast")}
+                  </CardTitle>
+                  <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-muted text-muted-foreground">
+                    <TrendingUp className="h-4 w-4" />
+                  </span>
                 </CardHeader>
                 <CardContent>
-                  <p className="text-2xl font-bold tabular-nums">{formatEuro(snapshot.nextMonthForecast)}</p>
-                  <p className="text-xs text-muted-foreground mt-1">
+                  <p className="font-headline text-2xl sm:text-3xl font-bold tabular-nums">
+                    {formatEuro(snapshot.nextMonthForecast)}
+                  </p>
+                  <p className="text-xs text-muted-foreground mt-1.5">
                     {t("revenueNextMonthForecastHint").replace(
                       "{period}",
                       formatRevenuePeriodLabel(snapshot.nextPeriod, locale)
@@ -328,28 +383,21 @@ export default function CoachRevenuePage() {
                   </p>
                 </CardContent>
               </Card>
-              <Card className="min-w-0 sm:col-span-2">
+
+              <Card className="sm:col-span-2 xl:col-span-1">
                 <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                  <CardTitle className="text-sm font-medium">{t("revenueOutstanding")}</CardTitle>
-                  <Banknote className="h-4 w-4 text-muted-foreground" />
+                  <CardTitle className="text-sm font-medium text-muted-foreground">
+                    {t("revenueActiveStudents")}
+                  </CardTitle>
+                  <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-muted text-muted-foreground">
+                    <Users className="h-4 w-4" />
+                  </span>
                 </CardHeader>
                 <CardContent>
-                  <p className="text-2xl font-bold tabular-nums">{formatEuro(snapshot.outstandingPending)}</p>
-                  <p className="text-xs text-muted-foreground mt-1">{t("revenueOutstandingHint")}</p>
-                  <OutstandingBreakdown
-                    rows={snapshot.outstandingRows}
-                    membershipTotal={snapshot.outstandingPending}
-                  />
-                </CardContent>
-              </Card>
-              <Card>
-                <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                  <CardTitle className="text-sm font-medium">{t("revenueActiveStudents")}</CardTitle>
-                  <Users className="h-4 w-4 text-muted-foreground" />
-                </CardHeader>
-                <CardContent>
-                  <p className="text-2xl font-bold tabular-nums">{snapshot.activeBilledStudents}</p>
-                  <p className="text-xs text-muted-foreground mt-1">
+                  <p className="font-headline text-2xl sm:text-3xl font-bold tabular-nums">
+                    {snapshot.activeBilledStudents}
+                  </p>
+                  <p className="text-xs text-muted-foreground mt-1.5 tabular-nums">
                     {t("revenueActiveStudentsHint")
                       .replace("{paying}", String(snapshot.payingStudentsThisMonth))
                       .replace(
@@ -363,16 +411,36 @@ export default function CoachRevenuePage() {
               </Card>
             </div>
 
-            {(snapshot.momPercent != null || snapshot.yoyPercent != null) && (
-              <p className="text-sm text-muted-foreground">
-                {snapshot.lastClosedPeriod
-                  ? t("revenueClosedMonthStats")
-                      .replace("{period}", formatRevenuePeriodLabel(snapshot.lastClosedPeriod, locale))
-                      .replace("{mom}", formatSignedPercent(snapshot.momPercent))
-                      .replace("{yoy}", formatSignedPercent(snapshot.yoyPercent))
-                  : null}
-              </p>
-            )}
+            <Card className="min-w-0 border-amber-500/25">
+              <CardHeader className="flex flex-row items-start justify-between gap-3 space-y-0 pb-2">
+                <div className="space-y-1">
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <CardTitle className="text-base font-semibold">{t("revenueOutstanding")}</CardTitle>
+                    {snapshot.outstandingRows.length > 0 ? (
+                      <Badge
+                        variant="outline"
+                        className="tabular-nums bg-amber-500/12 text-amber-800 border-amber-500/30 dark:text-amber-300"
+                      >
+                        {snapshot.outstandingRows.length}
+                      </Badge>
+                    ) : null}
+                  </div>
+                  <CardDescription>{t("revenueOutstandingHint")}</CardDescription>
+                </div>
+                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-amber-500/12 text-amber-700 dark:text-amber-400">
+                  <Banknote className="h-4 w-4" />
+                </span>
+              </CardHeader>
+              <CardContent>
+                <p className="font-headline text-2xl sm:text-3xl font-bold tabular-nums">
+                  {formatEuro(snapshot.outstandingPending)}
+                </p>
+                <OutstandingBreakdown
+                  rows={snapshot.outstandingRows}
+                  membershipTotal={snapshot.outstandingPending}
+                />
+              </CardContent>
+            </Card>
 
             <Card>
               <CardHeader>
@@ -388,7 +456,7 @@ export default function CoachRevenuePage() {
               <Card>
                 <CardHeader>
                   <CardTitle>{t("revenueCurrentMixTitle")}</CardTitle>
-                  <CardDescription>
+                  <CardDescription className="capitalize">
                     {formatRevenuePeriodLabel(snapshot.currentPeriod, locale)}
                   </CardDescription>
                 </CardHeader>
@@ -428,11 +496,15 @@ export default function CoachRevenuePage() {
                       <TableBody>
                         {snapshot.monthTable.map((row) => (
                           <TableRow key={row.period}>
-                            <TableCell className="font-medium">
+                            <TableCell className="font-medium capitalize">
                               {formatRevenuePeriodLabel(row.period, locale)}
                             </TableCell>
-                            <TableCell className="text-right tabular-nums">{formatEuro(row.collected)}</TableCell>
-                            <TableCell className="text-right tabular-nums">{formatEuro(row.pending)}</TableCell>
+                            <TableCell className="text-right tabular-nums font-medium text-emerald-700 dark:text-emerald-400">
+                              {formatEuro(row.collected)}
+                            </TableCell>
+                            <TableCell className="text-right tabular-nums text-muted-foreground">
+                              {formatEuro(row.pending)}
+                            </TableCell>
                             <TableCell className="text-right tabular-nums">{row.payingStudentCount}</TableCell>
                           </TableRow>
                         ))}
@@ -445,7 +517,7 @@ export default function CoachRevenuePage() {
               <Card className="min-w-0">
                 <CardHeader>
                   <CardTitle>{t("revenueForecastTableTitle")}</CardTitle>
-                  <CardDescription>
+                  <CardDescription className="capitalize">
                     {formatRevenuePeriodLabel(snapshot.nextPeriod, locale)}
                   </CardDescription>
                 </CardHeader>
@@ -473,13 +545,16 @@ export default function CoachRevenuePage() {
                                     : t("revenueForecastFromRate")}
                                 </span>
                                 {row.paid ? (
-                                  <Badge variant="secondary" className="text-[10px]">
+                                  <Badge
+                                    variant="outline"
+                                    className="text-[10px] bg-emerald-500/12 text-emerald-700 border-emerald-500/25 dark:text-emerald-400"
+                                  >
                                     {t("paid")}
                                   </Badge>
                                 ) : null}
                               </div>
                             </TableCell>
-                            <TableCell className="text-right tabular-nums">
+                            <TableCell className="text-right tabular-nums font-semibold">
                               {formatEuro(row.amount)}
                               {row.loyaltyListAmount != null && row.loyaltyDueAmount != null ? (
                                 <p className="text-[11px] text-muted-foreground font-normal">
@@ -510,10 +585,15 @@ export default function CoachRevenuePage() {
           <>
             <AppUsageFeeLedger />
             <RevenueInsuranceCard />
-            <Card>
-              <CardHeader>
+            <Card className="border-dashed">
+              <CardHeader className="text-center py-10">
+                <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-2xl bg-primary/10 text-primary">
+                  <Wallet className="h-6 w-6" />
+                </div>
                 <CardTitle>{t("revenueEmptyTitle")}</CardTitle>
-                <CardDescription>{t("revenueEmptyDescription")}</CardDescription>
+                <CardDescription className="max-w-md mx-auto">
+                  {t("revenueEmptyDescription")}
+                </CardDescription>
               </CardHeader>
             </Card>
           </>

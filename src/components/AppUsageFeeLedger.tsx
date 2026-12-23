@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { onSnapshot } from "firebase/firestore";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
+import { cn } from "@/lib/utils";
 import {
   Table,
   TableBody,
@@ -69,7 +70,7 @@ export function AppUsageFeeLedger() {
   return (
     <Card>
       <CardHeader>
-        <CardTitle>{t("appUsageFeeRevenueTitle")}</CardTitle>
+        <CardTitle className="text-base sm:text-lg">{t("appUsageFeeRevenueTitle")}</CardTitle>
         <CardDescription>{t("appUsageFeeRevenueHint")}</CardDescription>
       </CardHeader>
       <CardContent>
@@ -88,18 +89,25 @@ export function AppUsageFeeLedger() {
             <TableBody>
               {fees.map((fee) => (
                 <TableRow key={fee.period}>
-                  <TableCell className="font-medium">
+                  <TableCell className="font-medium capitalize">
                     {formatAppUsageFeeMonth(fee.period, alertLocale)}
                   </TableCell>
-                  <TableCell className="text-right tabular-nums">
+                  <TableCell className="text-right tabular-nums font-medium">
                     {alertLocale === "en" ? `€${APP_USAGE_FEE_EUR.toFixed(2)}` : `${APP_USAGE_FEE_EUR} €`}
                   </TableCell>
                   <TableCell>
-                    <Badge variant={fee.status === "paid" ? "secondary" : "outline"}>
+                    <Badge
+                      variant="outline"
+                      className={cn(
+                        fee.status === "paid"
+                          ? "bg-emerald-500/12 text-emerald-700 border-emerald-500/25 dark:text-emerald-400"
+                          : "bg-amber-500/12 text-amber-800 border-amber-500/30 dark:text-amber-300"
+                      )}
+                    >
                       {fee.status === "paid" ? t("appUsageFeePaid") : t("appUsageFeeUnpaid")}
                     </Badge>
                   </TableCell>
-                  <TableCell className="text-sm text-muted-foreground">
+                  <TableCell className="text-sm text-muted-foreground tabular-nums">
                     {formatPaidAt(fee.paidAt, locale)}
                   </TableCell>
                 </TableRow>

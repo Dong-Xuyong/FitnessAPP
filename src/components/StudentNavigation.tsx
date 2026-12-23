@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import Image from "next/image";
 import { usePathname, useRouter } from "next/navigation";
 import { cn } from "@/lib/utils";
 import { useI18n, type TranslationKey } from "@/lib/i18n";
@@ -110,22 +111,13 @@ function StudentLocaleToggle({
   setLocale: (locale: "en" | "pt") => void;
   collapsed?: boolean;
 }) {
-  const trigger = (
-    <DropdownMenuTrigger asChild>
-      <Button variant="outline" size="icon" className="shrink-0">
-        <Globe className="h-4 w-4" />
-        <span className="sr-only">Language</span>
-      </Button>
-    </DropdownMenuTrigger>
-  );
-
   const menu = (
     <DropdownMenuContent align={collapsed ? "center" : "start"} side={collapsed ? "right" : "top"}>
-      <DropdownMenuItem onClick={() => setLocale("en")} className={locale === "en" ? "font-bold" : ""}>
-        English
-      </DropdownMenuItem>
-      <DropdownMenuItem onClick={() => setLocale("pt")} className={locale === "pt" ? "font-bold" : ""}>
+      <DropdownMenuItem onClick={() => setLocale("pt")} className={locale === "pt" ? "font-semibold" : ""}>
         Português
+      </DropdownMenuItem>
+      <DropdownMenuItem onClick={() => setLocale("en")} className={locale === "en" ? "font-semibold" : ""}>
+        English
       </DropdownMenuItem>
     </DropdownMenuContent>
   );
@@ -134,26 +126,24 @@ function StudentLocaleToggle({
     return (
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
-          <Button variant="outline" size="icon" className="w-full shrink-0">
+          <Button variant="ghost" size="icon" className="h-9 w-9 shrink-0 text-muted-foreground">
             <Globe className="h-4 w-4" />
             <span className="sr-only">Language</span>
           </Button>
         </DropdownMenuTrigger>
-        <DropdownMenuContent side="right" align="center">
-          <DropdownMenuItem onClick={() => setLocale("en")} className={locale === "en" ? "font-bold" : ""}>
-            English
-          </DropdownMenuItem>
-          <DropdownMenuItem onClick={() => setLocale("pt")} className={locale === "pt" ? "font-bold" : ""}>
-            Português
-          </DropdownMenuItem>
-        </DropdownMenuContent>
+        {menu}
       </DropdownMenu>
     );
   }
 
   return (
     <DropdownMenu>
-      {trigger}
+      <DropdownMenuTrigger asChild>
+        <Button variant="outline" size="icon" className="h-10 w-10 shrink-0">
+          <Globe className="h-4 w-4" />
+          <span className="sr-only">Language</span>
+        </Button>
+      </DropdownMenuTrigger>
       {menu}
     </DropdownMenu>
   );
@@ -174,7 +164,7 @@ function StudentSidebarUtilityControls({
         <Tooltip>
           <TooltipTrigger asChild>
             <span className="inline-flex">
-              <ThemeToggle />
+              <ThemeToggle variant="ghost" className="h-9 w-9 text-muted-foreground" />
             </span>
           </TooltipTrigger>
           <TooltipContent side="right">Toggle dark mode</TooltipContent>
@@ -186,7 +176,7 @@ function StudentSidebarUtilityControls({
 
   return (
     <div className="flex items-center gap-2">
-      <ThemeToggle />
+      <ThemeToggle className="h-10 w-10" />
       <StudentLocaleToggle locale={locale} setLocale={setLocale} />
     </div>
   );
@@ -226,16 +216,17 @@ function StudentSidebarIdentity({
             href="/student/dashboard"
             onClick={onNavigate}
             aria-label={displayName}
-            className="flex justify-center rounded-lg p-2 -m-2 transition-colors hover:bg-accent/5"
+            className="flex justify-center rounded-xl p-1 transition-colors hover:bg-sidebar-accent"
           >
-            <Avatar className="h-10 w-10 shrink-0 ring-2 ring-accent/10">
+            <Avatar className="h-9 w-9 shrink-0 ring-2 ring-primary/20">
               <AvatarImage src={avatarSrc} alt="" />
-              <AvatarFallback className="text-sm">{fallback}</AvatarFallback>
+              <AvatarFallback className="text-sm font-semibold">{fallback}</AvatarFallback>
             </Avatar>
           </Link>
         </TooltipTrigger>
         <TooltipContent side="right" className="max-w-[220px]">
-          <p className="font-medium">{displayName}</p>
+          <p className="font-semibold">{displayName}</p>
+          <p className="text-xs text-muted-foreground">Sergio Oliveira PT</p>
         </TooltipContent>
       </Tooltip>
     );
@@ -243,8 +234,8 @@ function StudentSidebarIdentity({
 
   const wrapClass =
     layout === "vertical"
-      ? "flex flex-col items-center gap-3 rounded-lg p-2 -m-2 transition-colors hover:bg-accent/5"
-      : "flex flex-row items-center gap-3 rounded-lg p-2 -m-2 transition-colors hover:bg-accent/5";
+      ? "flex flex-col items-center gap-2.5 rounded-xl p-2 -m-2 transition-colors hover:bg-sidebar-accent"
+      : "flex flex-row items-center gap-3 rounded-xl p-1.5 transition-colors hover:bg-sidebar-accent";
 
   const textAlign = layout === "vertical" ? "text-center" : "text-left";
 
@@ -252,17 +243,20 @@ function StudentSidebarIdentity({
     <Link href="/student/dashboard" className={wrapClass} onClick={onNavigate}>
       <Avatar
         className={cn(
-          "shrink-0 ring-2 ring-accent/10",
-          layout === "vertical" ? "h-16 w-16" : "h-12 w-12"
+          "shrink-0 ring-2 ring-primary/20",
+          layout === "vertical" ? "h-14 w-14" : "h-11 w-11"
         )}
       >
         <AvatarImage src={avatarSrc} alt="" />
-        <AvatarFallback className={layout === "vertical" ? "text-lg" : "text-sm"}>{fallback}</AvatarFallback>
+        <AvatarFallback className={layout === "vertical" ? "text-lg font-semibold" : "text-sm font-semibold"}>
+          {fallback}
+        </AvatarFallback>
       </Avatar>
       <div className={cn("min-w-0", layout === "horizontal" && "flex-1", textAlign)}>
-        <p className="text-sm font-semibold leading-snug truncate" suppressHydrationWarning>
+        <p className="font-headline text-sm font-bold leading-snug truncate" suppressHydrationWarning>
           {displayName}
         </p>
+        <p className="text-xs text-muted-foreground truncate">Sergio Oliveira PT</p>
       </div>
     </Link>
   );
@@ -298,8 +292,8 @@ function StudentSidebarPanel({
     <>
       <SidebarHeader
         className={cn(
-          "border-b shrink-0",
-          isMobile ? "p-6 pb-4 pr-14" : collapsed ? "p-2" : "p-6 pb-4"
+          "border-b border-sidebar-border/80 shrink-0",
+          isMobile ? "p-4 pr-14" : collapsed ? "items-center px-0 py-3" : "p-5 pb-4"
         )}
       >
         <StudentSidebarIdentity
@@ -311,7 +305,7 @@ function StudentSidebarPanel({
         />
       </SidebarHeader>
 
-      <SidebarContent className={isMobile ? "py-4" : undefined}>
+      <SidebarContent className={isMobile ? "py-2" : "py-1"}>
         <nav aria-label={t("sidebarNavigation")}>
           {studentNavGroups.map((group) => {
             const items = group.items.filter((item) =>
@@ -319,10 +313,15 @@ function StudentSidebarPanel({
             );
             if (items.length === 0) return null;
             return (
-              <SidebarGroup key={group.key}>
-                <SidebarGroupLabel aria-hidden={collapsed}>{t(group.key)}</SidebarGroupLabel>
+              <SidebarGroup key={group.key} className="py-1.5">
+                <SidebarGroupLabel
+                  aria-hidden={collapsed}
+                  className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground/80"
+                >
+                  {t(group.key)}
+                </SidebarGroupLabel>
                 <SidebarGroupContent>
-                  <SidebarMenu className="space-y-1">
+                  <SidebarMenu className="gap-1">
                     {items.map((item) => {
                       const isActive = navLinkActive(item);
                       return (
@@ -332,7 +331,10 @@ function StudentSidebarPanel({
                             isActive={isActive}
                             tooltip={t(item.key)}
                             size="lg"
-                            className="font-medium"
+                            className={cn(
+                              "h-11 rounded-lg font-medium",
+                              isActive && "bg-primary/12 text-primary hover:bg-primary/15 hover:text-primary"
+                            )}
                           >
                             <Link
                               href={item.href}
@@ -356,17 +358,17 @@ function StudentSidebarPanel({
 
       <SidebarFooter
         className={cn(
-          "border-t shrink-0 space-y-2",
-          isMobile ? "p-4 pb-8 space-y-3" : collapsed ? "p-2" : "p-4"
+          "border-t border-sidebar-border/80 shrink-0",
+          isMobile ? "p-4 pb-6 gap-2.5" : collapsed ? "items-center p-2 gap-1.5" : "p-4 gap-2.5"
         )}
       >
         <StudentSidebarUtilityControls locale={locale} setLocale={setLocale} collapsed={collapsed} />
-        <SidebarMenu>
+        <SidebarMenu className={collapsed ? "items-center" : undefined}>
           <SidebarMenuItem>
             <SidebarMenuButton
               tooltip={t("logout")}
               size="lg"
-              className="font-medium text-muted-foreground hover:bg-accent/5 hover:text-accent"
+              className="h-11 rounded-lg font-medium text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
               onClick={() => {
                 closeMobile();
                 onSignOut();
@@ -475,7 +477,7 @@ export function StudentNavigation({ children }: { children: React.ReactNode }) {
     <SidebarProvider>
       <a
         href="#main-content"
-        className="fixed left-4 top-[calc(1rem+env(safe-area-inset-top))] z-[100] -translate-y-[200%] rounded-md bg-background px-4 py-3 font-medium shadow-lg transition-transform focus:translate-y-0"
+        className="fixed left-4 top-[calc(1rem+env(safe-area-inset-top))] z-[100] -translate-y-[200%] rounded-lg bg-card px-4 py-3 text-sm font-semibold shadow-lg ring-1 ring-border transition-transform focus:translate-y-0"
       >
         {t("skipToContent")}
       </a>
@@ -494,11 +496,23 @@ export function StudentNavigation({ children }: { children: React.ReactNode }) {
       </Sidebar>
 
       <SidebarInset>
-        <header className="sticky top-0 z-50 flex h-[calc(3.5rem+env(safe-area-inset-top))] shrink-0 items-center gap-2 border-b bg-background/95 px-2 pt-[env(safe-area-inset-top)] backdrop-blur md:hidden">
-          <SidebarTrigger className="shadow-sm" />
-          <span className="truncate text-sm font-semibold">
-            {t(activeNavItem?.key ?? "myDashboard")}
-          </span>
+        <header className="sticky top-0 z-40 flex h-[calc(3.5rem+env(safe-area-inset-top))] shrink-0 items-center justify-between gap-2 border-b border-border/70 bg-background/85 px-2.5 pt-[env(safe-area-inset-top)] backdrop-blur-md supports-[backdrop-filter]:bg-background/70 md:hidden">
+          <div className="flex items-center gap-2 min-w-0">
+            <SidebarTrigger className="-ml-0.5 rounded-xl" />
+            <div className="relative h-7 w-7 shrink-0 overflow-hidden rounded-md bg-black ring-1 ring-border/70 p-0.5">
+              <Image
+                src="/sergio-oliveira-logo.png"
+                alt=""
+                width={28}
+                height={28}
+                className="h-full w-full object-contain"
+              />
+            </div>
+            <span className="truncate font-headline text-sm font-bold tracking-tight">
+              {t(activeNavItem?.key ?? "myDashboard")}
+            </span>
+          </div>
+          <ThemeToggle variant="ghost" className="h-9 w-9 shrink-0 text-muted-foreground" />
         </header>
 
         <StudentBirthdayPrompt />
@@ -506,74 +520,79 @@ export function StudentNavigation({ children }: { children: React.ReactNode }) {
         <div
           id="main-content"
           tabIndex={-1}
-          className="flex-1 overflow-x-hidden overflow-y-auto p-4 outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring md:p-6 min-w-0"
+          className="flex-1 min-w-0 overflow-x-hidden overflow-y-auto px-3.5 py-4 pb-[max(1.5rem,env(safe-area-inset-bottom))] outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring sm:px-6 sm:py-6"
         >
-          {reminder.show && !isBlocked ? (
-            <Alert
-              variant={reminder.variant === "overdue" ? "destructive" : "default"}
-              className={
-                reminder.variant === "soon"
-                  ? "mb-4 border-amber-500/50 bg-amber-500/5 text-foreground [&>svg]:text-amber-600"
-                  : "mb-4"
-              }
-            >
-              <AlertCircle className="h-4 w-4 shrink-0" />
-              <div>
-                <AlertTitle className="pr-8">
-                  {reminder.variant === "overdue"
-                    ? t("paymentReminderOverdueTitle")
-                    : t("paymentReminderSoonTitle")}
-                </AlertTitle>
-                <AlertDescription className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between sm:gap-4 mt-2">
-                  <p className="text-sm opacity-95">
-                    {(reminder.variant === "overdue"
-                      ? t("paymentReminderOverdueDesc")
-                      : t("paymentReminderSoonDesc")
-                    ).replace(
-                      "{date}",
-                      reminder.dueDate.toLocaleDateString(locale === "pt" ? "pt-PT" : undefined, {
-                        dateStyle: "long",
-                      })
-                    )}
-                  </p>
-                  <Button
-                    size="icon"
-                    variant="secondary"
-                    className="shrink-0"
-                    asChild
-                    title={t("paymentReminderCta")}
-                  >
-                    <Link href="/student/billing" aria-label={t("paymentReminderCta")}>
-                      <CreditCard className="h-4 w-4" aria-hidden />
+          <div className="mx-auto w-full max-w-6xl animate-page-enter">
+            {reminder.show && !isBlocked ? (
+              <Alert
+                variant={reminder.variant === "overdue" ? "destructive" : "default"}
+                className={
+                  reminder.variant === "soon"
+                    ? "mb-5 rounded-xl border-amber-500/45 bg-amber-500/8 text-foreground shadow-sm [&>svg]:text-amber-600 dark:[&>svg]:text-amber-400"
+                    : "mb-5 rounded-xl shadow-sm"
+                }
+              >
+                <AlertCircle className="h-4 w-4 shrink-0" />
+                <div>
+                  <AlertTitle className="pr-8 font-headline font-semibold">
+                    {reminder.variant === "overdue"
+                      ? t("paymentReminderOverdueTitle")
+                      : t("paymentReminderSoonTitle")}
+                  </AlertTitle>
+                  <AlertDescription className="mt-1.5 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
+                    <p className="text-sm opacity-95">
+                      {(reminder.variant === "overdue"
+                        ? t("paymentReminderOverdueDesc")
+                        : t("paymentReminderSoonDesc")
+                      ).replace(
+                        "{date}",
+                        reminder.dueDate.toLocaleDateString(locale === "pt" ? "pt-PT" : undefined, {
+                          dateStyle: "long",
+                        })
+                      )}
+                    </p>
+                    <Button
+                      size="sm"
+                      variant="secondary"
+                      className="shrink-0 w-fit gap-1.5"
+                      asChild
+                      title={t("paymentReminderCta")}
+                    >
+                      <Link href="/student/billing" aria-label={t("paymentReminderCta")}>
+                        <CreditCard className="h-4 w-4" aria-hidden />
+                        <span>{t("billing")}</span>
+                      </Link>
+                    </Button>
+                  </AlertDescription>
+                </div>
+              </Alert>
+            ) : null}
+            {isBlocked && pathname !== "/student/billing" ? (
+              <div className="flex flex-col items-center justify-center min-h-[60vh] text-center gap-4 px-4">
+                <div className="rounded-2xl bg-destructive/10 p-5 ring-1 ring-destructive/20">
+                  <ShieldBan className="h-11 w-11 text-destructive" />
+                </div>
+                <h2 className="font-headline text-2xl font-bold">Account Suspended</h2>
+                <p className="text-sm sm:text-base text-muted-foreground max-w-md leading-relaxed">
+                  Your account has been suspended by your coach. Please contact your coach for more information.
+                </p>
+                <div className="flex flex-wrap items-center justify-center gap-2 mt-2">
+                  <Button asChild variant="outline" className="h-11 gap-2">
+                    <Link href="/student/billing">
+                      <CreditCard className="h-4 w-4" />
+                      {t("billing")}
                     </Link>
                   </Button>
-                </AlertDescription>
+                  <Button variant="ghost" className="h-11 gap-2" onClick={handleSignOut}>
+                    <LogOut className="h-4 w-4" />
+                    Sign Out
+                  </Button>
+                </div>
               </div>
-            </Alert>
-          ) : null}
-          {isBlocked && pathname !== "/student/billing" ? (
-            <div className="flex flex-col items-center justify-center min-h-[60vh] text-center gap-4">
-              <div className="rounded-full bg-destructive/10 p-6">
-                <ShieldBan className="h-12 w-12 text-destructive" />
-              </div>
-              <h2 className="text-2xl font-bold">Account Suspended</h2>
-              <p className="text-muted-foreground max-w-md">
-                Your account has been suspended by your coach. Please contact your coach for more information.
-              </p>
-              <Button asChild variant="outline" className="mt-4 gap-2">
-                <Link href="/student/billing">
-                  <CreditCard className="h-4 w-4" />
-                  {t("billing")}
-                </Link>
-              </Button>
-              <Button variant="ghost" className="gap-2" onClick={handleSignOut}>
-                <LogOut className="h-4 w-4" />
-                Sign Out
-              </Button>
-            </div>
-          ) : (
-            children
-          )}
+            ) : (
+              children
+            )}
+          </div>
         </div>
       </SidebarInset>
     </SidebarProvider>

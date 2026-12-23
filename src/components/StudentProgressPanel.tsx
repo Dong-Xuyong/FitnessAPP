@@ -235,18 +235,18 @@ export function StudentProgressPanel() {
   return (
     <div className="space-y-6">
       <header>
-        <h1 className="text-3xl font-bold font-headline">{t("myProgress")}</h1>
+        <h1 className="text-2xl sm:text-3xl font-bold font-headline tracking-tight">{t("myProgress")}</h1>
       </header>
 
-      <div className="grid md:grid-cols-2 gap-6">
-        <Card className="bg-primary text-primary-foreground">
+      <div className="grid grid-cols-2 gap-3 sm:gap-6">
+        <Card className="border-0 bg-gradient-to-br from-primary via-primary to-emerald-800 dark:to-emerald-700 text-primary-foreground shadow-md shadow-primary/15">
           <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium flex items-center gap-2">
-              <Flame className="h-4 w-4" aria-hidden />
-              {t("sessionAttendanceStreakTitle")}
+            <CardTitle className="text-xs sm:text-sm font-medium flex items-center gap-1.5 text-primary-foreground/90">
+              <Flame className="h-4 w-4 text-amber-300 shrink-0" aria-hidden />
+              <span className="truncate">{t("sessionAttendanceStreakTitle")}</span>
               <button
                 type="button"
-                className="ml-auto inline-flex h-6 w-6 items-center justify-center rounded-md opacity-80 hover:opacity-100"
+                className="ml-auto inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md opacity-80 hover:opacity-100"
                 title={t("sessionAttendanceStreakHint")}
                 aria-label={t("sessionAttendanceStreakHint")}
               >
@@ -256,7 +256,7 @@ export function StudentProgressPanel() {
           </CardHeader>
           <CardContent>
             <div
-              className="text-3xl font-bold"
+              className="font-headline text-2xl sm:text-3xl font-bold tabular-nums"
               aria-label={`${currentStreak} ${t("sessionsStreakCompact")}`}
             >
               {currentStreak} {t("sessionsStreakCompact")}
@@ -264,16 +264,16 @@ export function StudentProgressPanel() {
           </CardContent>
         </Card>
 
-        <Card className="bg-accent text-accent-foreground">
+        <Card className="border-primary/25 bg-primary/[0.06]">
           <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium flex items-center gap-2">
-              <Target className="h-4 w-4" aria-hidden />
-              {t("goalCompletion")}
+            <CardTitle className="text-xs sm:text-sm font-medium flex items-center gap-1.5 text-muted-foreground">
+              <Target className="h-4 w-4 text-primary shrink-0" aria-hidden />
+              <span className="truncate">{t("goalCompletion")}</span>
             </CardTitle>
           </CardHeader>
           <CardContent>
             <div
-              className="text-3xl font-bold"
+              className="font-headline text-2xl sm:text-3xl font-bold tabular-nums text-foreground"
               title={t("workoutsCompletedThisMonth")}
               aria-label={`${monthlyDoneCount} ${t("workoutsCompletedThisMonth")}`}
             >
@@ -300,11 +300,11 @@ export function StudentProgressPanel() {
       <div className="grid lg:grid-cols-1 gap-6">
         <Card>
           <CardHeader>
-            <CardTitle className="flex items-center gap-2">
+            <CardTitle className="flex items-center gap-2 text-base sm:text-lg">
               {t("strengthProgressionTitle")}
               <button
                 type="button"
-                className="inline-flex h-6 w-6 items-center justify-center rounded-md text-muted-foreground hover:bg-muted/40"
+                className="inline-flex h-7 w-7 items-center justify-center rounded-md text-muted-foreground hover:bg-muted/50"
                 title={t("strengthProgressionChartDesc")}
                 aria-label={t("strengthProgressionChartDesc")}
               >
@@ -323,8 +323,8 @@ export function StudentProgressPanel() {
                       variant={active ? "default" : "outline"}
                       size="sm"
                       className={cn(
-                        "rounded-full px-3 py-1.5 text-sm h-auto",
-                        !active && !disabled && "hover:border-primary/60",
+                        "rounded-full px-3.5 py-1.5 text-xs sm:text-sm h-auto min-h-9",
+                        !active && !disabled && "hover:border-primary/50",
                         disabled && "opacity-50"
                       )}
                       onClick={() => toggleStrengthExercise(exercise)}
@@ -339,36 +339,52 @@ export function StudentProgressPanel() {
               </div>
             </div>
           </CardHeader>
-          <CardContent className="h-[300px] pt-4">
+          <CardContent className="h-[300px] pt-2">
             {selectedStrengthExercises.length === 0 ? (
-              <div className="h-full flex items-center justify-center text-sm text-muted-foreground border-2 border-dashed rounded-lg">
+              <div className="h-full flex items-center justify-center px-4 text-center text-sm text-muted-foreground border-2 border-dashed rounded-xl bg-muted/15">
                 Seleciona 1 a 3 exercicios para ver a progressao.
               </div>
             ) : strengthChartData.length === 0 ? (
-              <div className="h-full flex items-center justify-center text-sm text-muted-foreground border-2 border-dashed rounded-lg">
+              <div className="h-full flex items-center justify-center px-4 text-center text-sm text-muted-foreground border-2 border-dashed rounded-xl bg-muted/15">
                 Sem dados de forca para os exercicios selecionados.
               </div>
             ) : (
               <ResponsiveContainer width="100%" height="100%">
                 <LineChart data={strengthChartData}>
                   <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="hsl(var(--border))" />
-                  <XAxis dataKey="date" />
-                  <YAxis />
+                  <XAxis
+                    dataKey="date"
+                    tick={{ fontSize: 11, fill: "hsl(var(--muted-foreground))" }}
+                    axisLine={false}
+                    tickLine={false}
+                  />
+                  <YAxis
+                    tick={{ fontSize: 11, fill: "hsl(var(--muted-foreground))" }}
+                    axisLine={false}
+                    tickLine={false}
+                    width={40}
+                  />
                   <Tooltip
                     contentStyle={{
                       backgroundColor: "hsl(var(--card))",
                       borderColor: "hsl(var(--border))",
+                      borderRadius: "0.75rem",
+                      color: "hsl(var(--foreground))",
+                      boxShadow: "0 10px 25px -5px rgb(0 0 0 / 0.14)",
+                      fontSize: "12px",
                     }}
                   />
                   {selectedStrengthExercises.map((exercise, index) => {
-                    const colors = ["hsl(var(--chart-1))", "hsl(var(--chart-2))", "hsl(var(--chart-3))"];
+                    const colors = ["hsl(var(--primary))", "hsl(var(--chart-2))", "hsl(var(--chart-3))"];
                     return (
                       <Line
                         key={exercise}
                         type="monotone"
                         dataKey={exercise}
                         stroke={colors[index % colors.length]}
-                        strokeWidth={3}
+                        strokeWidth={2.5}
+                        dot={{ r: 3.5, fill: "hsl(var(--card))", strokeWidth: 2 }}
+                        activeDot={{ r: 5 }}
                         name={`${exercise} 1RM`}
                         connectNulls
                       />
@@ -383,34 +399,36 @@ export function StudentProgressPanel() {
 
       <Card>
         <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <Award className="h-5 w-5 text-primary shrink-0" aria-hidden />
+          <CardTitle className="flex items-center gap-2 text-base sm:text-lg">
+            <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-amber-500/12 text-amber-600 dark:text-amber-400 shrink-0">
+              <Award className="h-4 w-4" aria-hidden />
+            </span>
             {t("personalBests")}
           </CardTitle>
         </CardHeader>
         <CardContent>
           {personalBests.length > 0 ? (
-            <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
               {personalBests.map((pb) => (
                 <div
                   key={pb.exerciseName}
-                  className="flex items-center gap-4 p-4 border rounded-xl bg-accent/5"
+                  className="flex items-center gap-3.5 p-3.5 border border-border/75 rounded-xl bg-muted/20 transition-colors hover:border-amber-500/35"
                 >
-                  <div className="p-2 bg-accent/20 rounded-full text-accent-foreground">
+                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-amber-500/12 text-amber-600 dark:text-amber-400">
                     <Award className="h-5 w-5" />
                   </div>
-                  <div>
-                    <p className="text-xs text-muted-foreground uppercase font-bold tracking-wider">
+                  <div className="min-w-0">
+                    <p className="text-[11px] text-muted-foreground uppercase font-semibold tracking-wider truncate">
                       {pb.exerciseName}
                     </p>
-                    <p className="text-lg font-bold">
-                      {pb.weight} kg x {pb.reps}
+                    <p className="font-headline text-base sm:text-lg font-bold tabular-nums">
+                      {pb.weight} kg × {pb.reps}
                     </p>
-                    <p className="text-[10px] text-muted-foreground">
+                    <p className="text-[11px] text-muted-foreground tabular-nums">
                       {t("estimated1RM")} {pb.oneRm} kg
                     </p>
-                    <p className="text-[10px] text-muted-foreground flex items-center gap-1">
-                      <Calendar className="h-3 w-3" /> {pb.date}
+                    <p className="text-[11px] text-muted-foreground flex items-center gap-1 mt-0.5 tabular-nums">
+                      <Calendar className="h-3 w-3 shrink-0" /> {pb.date}
                     </p>
                   </div>
                 </div>

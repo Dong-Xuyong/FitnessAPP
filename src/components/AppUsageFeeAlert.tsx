@@ -136,16 +136,19 @@ export function AppUsageFeeAlert() {
           <DialogTitle>{t("appUsageFeeTitle")}</DialogTitle>
           <DialogDescription>{t("appUsageFeePayeeHint")}</DialogDescription>
         </DialogHeader>
-        <ul className="space-y-3">
+        <ul className="space-y-2.5">
           {visible.map((fee) => (
-            <li key={fee.period} className="flex items-center justify-between gap-3">
-              <p className="text-sm font-medium leading-snug">
+            <li
+              key={fee.period}
+              className="flex items-center justify-between gap-3 rounded-xl border border-border/70 bg-muted/25 px-3.5 py-2.5"
+            >
+              <p className="text-sm font-medium leading-snug tabular-nums">
                 {formatAppUsageFeeAlert(fee.period, alertLocale)}
               </p>
               <Button
                 type="button"
                 size="sm"
-                className="shrink-0"
+                className="shrink-0 min-h-9"
                 disabled={busyPeriod === fee.period}
                 onClick={() => void handlePaid(fee.period)}
               >
@@ -155,7 +158,7 @@ export function AppUsageFeeAlert() {
           ))}
         </ul>
         <DialogFooter>
-          <Button type="button" variant="outline" onClick={() => void handleDismiss()}>
+          <Button type="button" variant="outline" className="min-h-10" onClick={() => void handleDismiss()}>
             {t("appUsageFeeDismiss")}
           </Button>
         </DialogFooter>

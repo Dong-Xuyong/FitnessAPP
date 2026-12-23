@@ -61,7 +61,7 @@ export function BodyMetricsTrendChart({
   if (filteredData.length === 0) {
     return (
       <div
-        className={`flex items-center justify-center text-sm text-muted-foreground border-2 border-dashed rounded-lg overflow-hidden ${chartClassName}`}
+        className={`flex items-center justify-center px-4 text-center text-sm text-muted-foreground border-2 border-dashed rounded-xl bg-muted/15 overflow-hidden ${chartClassName}`}
       >
         {emptyLabel}
       </div>
@@ -74,17 +74,19 @@ export function BodyMetricsTrendChart({
   return (
     <div className={`overflow-hidden ${chartClassName}`}>
       <ResponsiveContainer width="100%" height="100%">
-        <ComposedChart data={filteredData} margin={{ top: 8, right: 8, bottom: 8, left: 8 }}>
+        <ComposedChart data={filteredData} margin={{ top: 8, right: 8, bottom: 8, left: 4 }}>
           <defs>
             <linearGradient id={gradSafeId} x1="0" y1="0" x2="0" y2="1">
-              <stop offset="5%" stopColor={CHART_COLORS[0]} stopOpacity={0.35} />
+              <stop offset="5%" stopColor={CHART_COLORS[0]} stopOpacity={0.32} />
               <stop offset="95%" stopColor={CHART_COLORS[0]} stopOpacity={0} />
             </linearGradient>
           </defs>
           <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="hsl(var(--border))" />
           <XAxis
             dataKey="date"
-            tick={{ fontSize: 11 }}
+            tick={{ fontSize: 11, fill: "hsl(var(--muted-foreground))" }}
+            axisLine={false}
+            tickLine={false}
             {...(filteredData.length > 8
               ? { angle: -30, textAnchor: "end" as const, height: 58 }
               : { height: 30 })}
@@ -92,15 +94,19 @@ export function BodyMetricsTrendChart({
           <YAxis
             yAxisId="primary"
             orientation="left"
-            tick={{ fontSize: 11 }}
+            tick={{ fontSize: 11, fill: "hsl(var(--muted-foreground))" }}
+            axisLine={false}
+            tickLine={false}
             domain={["auto", "auto"]}
-            width={44}
+            width={42}
           />
           {useDualAxis && (
             <YAxis
               yAxisId="secondary"
               orientation="right"
-              tick={{ fontSize: 11 }}
+              tick={{ fontSize: 11, fill: "hsl(var(--muted-foreground))" }}
+              axisLine={false}
+              tickLine={false}
               domain={["auto", "auto"]}
               width={36}
             />
@@ -109,8 +115,12 @@ export function BodyMetricsTrendChart({
             contentStyle={{
               backgroundColor: "hsl(var(--card))",
               borderColor: "hsl(var(--border))",
+              borderRadius: "0.75rem",
+              color: "hsl(var(--foreground))",
+              boxShadow: "0 10px 25px -5px rgb(0 0 0 / 0.14)",
+              fontSize: "12px",
             }}
-            labelStyle={{ marginBottom: 4 }}
+            labelStyle={{ marginBottom: 4, fontWeight: 600 }}
             formatter={(value, name) => {
               const key = metrics.find((k) => t(BODY_METRIC_FIELDS[k].labelKey) === String(name));
               const unit = key ? BODY_METRIC_FIELDS[key].unit : "kg";
@@ -121,11 +131,12 @@ export function BodyMetricsTrendChart({
             verticalAlign="bottom"
             align="center"
             wrapperStyle={{
-              paddingTop: 16,
+              paddingTop: 14,
               display: "flex",
               justifyContent: "center",
-              gap: "1.5rem",
+              gap: "1.25rem",
               flexWrap: "wrap",
+              fontSize: "12px",
             }}
             iconType="circle"
           />
@@ -135,10 +146,11 @@ export function BodyMetricsTrendChart({
             dataKey={primaryMetric}
             name={primaryLabel}
             stroke={CHART_COLORS[0]}
-            strokeWidth={2}
+            strokeWidth={2.5}
             fill={`url(#${gradSafeId})`}
             connectNulls
             dot={{ r: 3, strokeWidth: 2, fill: "hsl(var(--card))" }}
+            activeDot={{ r: 5 }}
           />
           {secondaryMetric && (
             <Line
@@ -147,8 +159,9 @@ export function BodyMetricsTrendChart({
               dataKey={secondaryMetric}
               name={secondaryLabel ?? secondaryMetric}
               stroke={CHART_COLORS[1]}
-              strokeWidth={2}
-              dot={{ r: 3 }}
+              strokeWidth={2.25}
+              dot={{ r: 3, fill: "hsl(var(--card))", strokeWidth: 2 }}
+              activeDot={{ r: 5 }}
               connectNulls
             />
           )}

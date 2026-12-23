@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
+import { Progress } from "@/components/ui/progress";
 import { Dumbbell, CheckCircle2, Save, Loader2, X, StickyNote, ChevronDown, ChevronUp } from "lucide-react";
 import { useI18n } from "@/lib/i18n";
 import { useUser, useFirestore } from "@/firebase";
@@ -352,29 +353,29 @@ export default function CoachWorkoutSessionPage({
   if (isFinished) {
     return (
       <Navigation>
-        <div className="max-w-md mx-auto py-12 text-center space-y-6 px-4">
-          <div className="w-20 h-20 bg-accent/20 text-accent rounded-full flex items-center justify-center mx-auto">
-            <CheckCircle2 className="h-12 w-12" />
+        <div className="max-w-md mx-auto py-12 text-center space-y-6 px-4 animate-page-enter">
+          <div className="w-20 h-20 bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 ring-2 ring-emerald-500/25 rounded-full flex items-center justify-center mx-auto">
+            <CheckCircle2 className="h-11 w-11" />
           </div>
-          <div className="space-y-2">
-            <h1 className="text-3xl font-bold font-headline">{t("workoutComplete")}</h1>
+          <div className="space-y-1.5">
+            <h1 className="text-3xl font-bold font-headline tracking-tight">{t("workoutComplete")}</h1>
             <p className="text-muted-foreground">{t("greatJobToday")}</p>
           </div>
           <Card>
             <CardContent className="pt-6">
-              <div className="grid grid-cols-2 gap-4">
-                <div className="text-center p-3 rounded-lg bg-secondary/30">
-                  <p className="text-xs text-muted-foreground uppercase font-bold">{t("exercises")}</p>
-                  <p className="text-xl font-bold">{totalExercises}</p>
+              <div className="grid grid-cols-2 gap-3.5">
+                <div className="text-center p-3.5 rounded-xl bg-muted/40 border border-border/60">
+                  <p className="text-[11px] text-muted-foreground uppercase font-semibold tracking-wider">{t("exercises")}</p>
+                  <p className="mt-1 font-headline text-2xl font-bold tabular-nums">{totalExercises}</p>
                 </div>
-                <div className="text-center p-3 rounded-lg bg-secondary/30">
-                  <p className="text-xs text-muted-foreground uppercase font-bold">{t("setsLabel")}</p>
-                  <p className="text-xl font-bold">{totalExercises}</p>
+                <div className="text-center p-3.5 rounded-xl bg-muted/40 border border-border/60">
+                  <p className="text-[11px] text-muted-foreground uppercase font-semibold tracking-wider">{t("setsLabel")}</p>
+                  <p className="mt-1 font-headline text-2xl font-bold tabular-nums">{totalExercises}</p>
                 </div>
               </div>
             </CardContent>
           </Card>
-          <Button className="w-full bg-accent text-accent-foreground hover:bg-accent/90" asChild>
+          <Button className="h-11 w-full font-semibold" asChild>
             <Link href={`/students/${storageStudentId}?tab=workoutHistory`}>{t("coachWorkoutSessionBack")}</Link>
           </Button>
         </div>
@@ -382,25 +383,51 @@ export default function CoachWorkoutSessionPage({
     );
   }
 
+  const loggedCount = exercises.reduce(
+    (sum, _, idx) => (exerciseHasLoggedSet(logs[idx] ?? { weight: "", reps: "" }) ? sum + 1 : sum),
+    0
+  );
+  const progressPercent = totalExercises > 0 ? Math.round((loggedCount / totalExercises) * 100) : 0;
+
   return (
     <Navigation>
-      <div className="max-w-2xl mx-auto space-y-6 px-4 pb-10">
-        <header className="space-y-1">
-          <Link
-            href={`/students/${storageStudentId}?tab=management`}
-            className="inline-flex h-8 w-8 items-center justify-center rounded-md text-muted-foreground hover:text-primary hover:bg-muted/40"
-            aria-label={t("coachWorkoutSessionBack")}
-            title={t("coachWorkoutSessionBack")}
-          >
-            <X className="h-4 w-4" aria-hidden />
-          </Link>
-          <div className="flex flex-wrap items-center gap-2">
-            <Badge variant="outline" className="text-xs">
-              {t("coachWorkoutSessionTitle")}
+      <div className="max-w-2xl mx-auto space-y-5 sm:space-y-6 pb-10">
+        <header className="sticky top-0 z-20 -mx-1 rounded-2xl border border-border/80 bg-background/90 backdrop-blur-md px-3.5 py-3 shadow-sm space-y-2.5">
+          <div className="flex items-start justify-between gap-2.5">
+            <div className="flex items-start gap-2.5 min-w-0">
+              <Link
+                href={`/students/${storageStudentId}?tab=management`}
+                className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-border/70 bg-card text-muted-foreground transition-colors hover:text-primary hover:border-primary/40"
+                aria-label={t("coachWorkoutSessionBack")}
+                title={t("coachWorkoutSessionBack")}
+              >
+                <X className="h-4 w-4" aria-hidden />
+              </Link>
+              <div className="min-w-0">
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <Badge variant="outline" className="text-[10px]">
+                    {t("coachWorkoutSessionTitle")}
+                  </Badge>
+                  <span className="text-xs text-muted-foreground truncate">{studentLabel}</span>
+                </div>
+                <h1 className="font-headline text-lg sm:text-xl font-bold tracking-tight truncate mt-0.5">
+                  {workout.title}
+                </h1>
+              </div>
+            </div>
+            <Badge
+              variant="outline"
+              className={cn(
+                "shrink-0 tabular-nums font-semibold",
+                loggedCount === totalExercises && totalExercises > 0
+                  ? "bg-emerald-500/12 text-emerald-700 border-emerald-500/30 dark:text-emerald-400"
+                  : "bg-muted/50"
+              )}
+            >
+              {loggedCount}/{totalExercises}
             </Badge>
-            <span className="text-sm text-muted-foreground truncate">{studentLabel}</span>
           </div>
-          <h1 className="text-3xl font-bold font-headline tracking-tight">{workout.title}</h1>
+          <Progress value={progressPercent} className="h-1.5" />
         </header>
 
         <Card>
@@ -588,29 +615,33 @@ export default function CoachWorkoutSessionPage({
 
                   <div
                     className={cn(
-                      "flex items-center gap-4 p-4 rounded-xl border-2 transition-colors",
-                      logged ? "border-accent bg-accent/5" : "border-border bg-muted/20"
+                      "flex items-center gap-3 sm:gap-4 p-3.5 sm:p-4 rounded-xl border-2 transition-colors duration-150",
+                      logged
+                        ? "border-emerald-500/50 bg-emerald-500/[0.06]"
+                        : "border-border bg-muted/20"
                     )}
                   >
-                    <div className="flex-1 space-y-1">
-                      <label className="text-xs font-semibold text-muted-foreground uppercase">{t("weightKg")}</label>
+                    <div className="flex-1 space-y-1.5">
+                      <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">{t("weightKg")}</label>
                       <Input
                         type="number"
+                        inputMode="decimal"
                         placeholder="0"
                         value={log.weight}
                         onChange={(e) => updateLog(index, "weight", e.target.value)}
-                        className="text-lg font-bold h-12 text-center"
+                        className="text-xl font-bold h-14 text-center tabular-nums"
                       />
                     </div>
 
-                    <div className="flex-1 space-y-1">
-                      <label className="text-xs font-semibold text-muted-foreground uppercase">{t("reps")}</label>
+                    <div className="flex-1 space-y-1.5">
+                      <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">{t("reps")}</label>
                       <Input
                         type="number"
+                        inputMode="numeric"
                         placeholder="0"
                         value={log.reps}
                         onChange={(e) => updateLog(index, "reps", e.target.value)}
-                        className="text-lg font-bold h-12 text-center"
+                        className="text-xl font-bold h-14 text-center tabular-nums"
                       />
                     </div>
                   </div>
@@ -620,8 +651,12 @@ export default function CoachWorkoutSessionPage({
           })}
         </div>
 
-        <div className="flex justify-end border-t pt-6">
-          <Button className="gap-2 bg-primary text-primary-foreground" onClick={handleFinishWorkout} disabled={isSaving}>
+        <div className="flex justify-end border-t border-border/70 pt-6">
+          <Button
+            className="h-12 w-full sm:w-auto px-7 gap-2 text-base font-semibold bg-primary text-primary-foreground shadow-md shadow-primary/20"
+            onClick={handleFinishWorkout}
+            disabled={isSaving}
+          >
             {isSaving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
             {t("finishWorkout")}
           </Button>

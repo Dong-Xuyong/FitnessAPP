@@ -1041,7 +1041,7 @@ export default function StudentWorkoutsPage() {
                     onVacation: isOnVacationDay,
                   }}
                   modifiersClassNames={{
-                    booked:      "bg-accent/25 text-accent font-bold rounded-full",
+                    booked:      "bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 font-bold rounded-full",
                     workout:     "bg-primary/10 font-medium",
                     unavailable: "opacity-30 line-through text-muted-foreground",
                     onVacation:
@@ -1051,9 +1051,9 @@ export default function StudentWorkoutsPage() {
                 />
 
                 {/* Legend */}
-                <div className="grid grid-cols-3 gap-1.5 pt-1 border-t">
+                <div className="grid grid-cols-3 gap-1.5 pt-2 border-t border-border/70">
                   <span className="flex items-center gap-1.5 text-[11px] text-muted-foreground">
-                    <span className="w-2.5 h-2.5 rounded-full bg-accent/40 shrink-0" /> Inscrito
+                    <span className="w-2.5 h-2.5 rounded-full bg-emerald-500/70 shrink-0" /> Inscrito
                   </span>
                   <span className="flex items-center gap-1.5 text-[11px] text-muted-foreground">
                     <span className="w-2.5 h-2.5 rounded-full bg-muted border shrink-0" /> Indisponível
@@ -1246,22 +1246,22 @@ export default function StudentWorkoutsPage() {
                     return (
                       <div
                         key={time}
-                        className={`relative flex items-center gap-3 rounded-xl border px-4 py-3 transition-all ${
+                        className={`relative flex items-center gap-3 rounded-xl border px-4 py-3 transition-all duration-150 ${
                           isSessionStart
-                            ? "border-accent/50 bg-accent/10 shadow-sm"
+                            ? "border-emerald-500/45 bg-emerald-500/10 shadow-sm"
                             : isContinuation
-                            ? "border-accent/20 bg-accent/5 ml-5 border-dashed"
+                            ? "border-emerald-500/25 bg-emerald-500/[0.05] ml-5 border-dashed"
                             : isSlotCancelled
                             ? "border-destructive/30 bg-destructive/5 opacity-70"
                             : isFull || isBookingCutoffPassed
                             ? "border-border bg-muted/20 opacity-60"
-                            : "border-border bg-card hover:bg-muted/30 hover:border-primary/30 cursor-pointer"
+                            : "border-border/80 bg-card hover:bg-muted/30 hover:border-primary/35 cursor-pointer"
                         }`}
                       >
                         {/* Status stripe on left edge */}
                         <div className={`absolute left-0 top-3 bottom-3 w-1 rounded-full ${
-                          isSessionStart ? "bg-accent"
-                          : isContinuation ? "bg-accent/40"
+                          isSessionStart ? "bg-emerald-600 dark:bg-emerald-400"
+                          : isContinuation ? "bg-emerald-500/40"
                           : isSlotCancelled ? "bg-destructive/50"
                           : isFull || isBookingCutoffPassed ? "bg-muted-foreground/20"
                           : "bg-primary/40"
@@ -1270,7 +1270,11 @@ export default function StudentWorkoutsPage() {
                         {/* Time block */}
                         <div className="flex flex-col items-center min-w-[52px] shrink-0 pl-1">
                           <span className={`text-base font-bold tabular-nums leading-none ${
-                            isSessionStart ? "text-accent" : isContinuation ? "text-accent/50" : "text-foreground"
+                            isSessionStart
+                              ? "text-emerald-700 dark:text-emerald-400"
+                              : isContinuation
+                              ? "text-emerald-700/60 dark:text-emerald-400/60"
+                              : "text-foreground"
                           }`}>{time}</span>
                           <span className="text-[10px] text-muted-foreground tabular-nums mt-0.5">{addMin(time, durationAtTime(time))}</span>
                         </div>
@@ -1278,7 +1282,7 @@ export default function StudentWorkoutsPage() {
                         {/* Main info */}
                         <div className="flex-1 min-w-0">
                           {isContinuation ? (
-                            <span className="text-xs text-accent/60 italic">↳ continuação da sessão</span>
+                            <span className="text-xs text-emerald-700/75 dark:text-emerald-400/75 italic">↳ continuação da sessão</span>
                           ) : (
                             <>
                               {/* Peer avatars */}
@@ -1301,8 +1305,8 @@ export default function StudentWorkoutsPage() {
                               {isSessionStart ? (
                                 <div className="space-y-0.5">
                                   <div className="flex items-center gap-1.5">
-                                    <CheckCircle2 className="h-3.5 w-3.5 text-accent shrink-0" />
-                                    <p className="text-xs font-semibold text-accent">
+                                    <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400 shrink-0" />
+                                    <p className="text-xs font-semibold text-emerald-700 dark:text-emerald-400 tabular-nums">
                                       Inscrito · {mySlotEntry?.sessionDurationMin ?? sessionMinForTime} min
                                     </p>
                                   </div>
@@ -1312,7 +1316,7 @@ export default function StudentWorkoutsPage() {
                                     </p>
                                   )}
                                   {isCancelCutoffPassed && (
-                                    <p className="text-xs text-destructive/70">{t("sessionCancelClosedDesc")}</p>
+                                    <p className="text-xs text-destructive/80">{t("sessionCancelClosedDesc")}</p>
                                   )}
                                 </div>
                               ) : isSlotCancelled ? (
@@ -1337,9 +1341,9 @@ export default function StudentWorkoutsPage() {
 
                         {/* Capacity pill (hide on continuation) */}
                         {!isContinuation && (
-                          <div className={`flex items-center gap-1 text-xs shrink-0 tabular-nums px-1.5 py-0.5 rounded-full ${
+                          <div className={`flex items-center gap-1 text-xs shrink-0 tabular-nums px-2 py-0.5 rounded-full ${
                             isSessionStart
-                              ? "bg-accent/20 text-accent font-semibold"
+                              ? "bg-emerald-500/15 text-emerald-700 dark:text-emerald-400 font-semibold"
                               : "text-muted-foreground"
                           }`}>
                             <Users className="h-3 w-3" /> {count}/{maxS}
@@ -1356,26 +1360,26 @@ export default function StudentWorkoutsPage() {
                             <Button
                               size="icon"
                               variant="outline"
-                              className="shrink-0 h-8 w-8 border-destructive/40 text-destructive hover:bg-destructive/10"
+                              className="shrink-0 h-10 w-10 border-destructive/40 text-destructive hover:bg-destructive/10"
                               onClick={() => handleToggleSlot(time)}
                               disabled={!!isLoading_}
                               aria-label={t("sessionBookingLeave")}
                               title={t("sessionBookingLeave")}
                             >
-                              {isLoading_ ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <UserMinus className="h-3.5 w-3.5" />}
+                              {isLoading_ ? <Loader2 className="h-4 w-4 animate-spin" /> : <UserMinus className="h-4 w-4" />}
                             </Button>
                           )
                         ) : isContinuation ? null
                           : !isFull && !isBookingCutoffPassed ? (
                           <Button
                             size="icon"
-                            className="shrink-0 h-8 w-8"
+                            className="shrink-0 h-10 w-10"
                             onClick={() => handleToggleSlot(time)}
                             disabled={!!isLoading_ || !canBookMore || isBookingBlockedAtTime(time)}
                             aria-label={t("sessionBookingJoin")}
                             title={t("sessionBookingJoin")}
                           >
-                            {isLoading_ ? <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden /> : <UserPlus className="h-3.5 w-3.5" aria-hidden />}
+                            {isLoading_ ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> : <UserPlus className="h-4 w-4" aria-hidden />}
                           </Button>
                         ) : (
                           <Badge variant="secondary" className="shrink-0 text-xs gap-1">
@@ -1423,9 +1427,9 @@ export default function StudentWorkoutsPage() {
                   <div key={w.id} className={`rounded-xl border overflow-hidden bg-card transition-shadow ${canStartThisWeek ? "shadow-sm hover:shadow-md" : "opacity-70"}`}>
                     {canStartThisWeek ? (
                       <>
-                        <div className={`flex items-center gap-3 px-4 py-3 ${isExpanded ? "border-b bg-muted/20" : ""}`}>
-                          <div className="flex h-9 w-9 items-center justify-center rounded-full bg-accent/15 shrink-0">
-                            <Dumbbell className="h-4 w-4 text-accent" />
+                        <div className={`flex items-center gap-3 px-4 py-3.5 ${isExpanded ? "border-b bg-muted/20" : ""}`}>
+                          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary/10 text-primary shrink-0">
+                            <Dumbbell className="h-4 w-4" />
                           </div>
                           <button
                             type="button"
@@ -1435,8 +1439,8 @@ export default function StudentWorkoutsPage() {
                             className="flex flex-1 min-w-0 flex-col text-left outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background rounded-sm"
                             onClick={() => setExpandedWorkoutId(isExpanded ? null : w.id)}
                           >
-                            <span className="text-sm font-semibold truncate leading-snug">{w.title}</span>
-                            <span className="text-xs text-muted-foreground">
+                            <span className="font-headline text-sm font-bold truncate leading-snug">{w.title}</span>
+                            <span className="text-xs text-muted-foreground tabular-nums">
                               {w.exercises?.length || 0} exercícios
                               {weekDate ? ` · semana de ${weekDate}` : ""}
                             </span>
@@ -1444,14 +1448,19 @@ export default function StudentWorkoutsPage() {
                           <button
                             type="button"
                             onClick={() => setExpandedWorkoutId(isExpanded ? null : w.id)}
-                            className="text-muted-foreground hover:text-foreground transition-colors shrink-0"
+                            className="inline-flex h-9 w-9 items-center justify-center rounded-lg text-muted-foreground hover:bg-muted/50 hover:text-foreground transition-colors shrink-0"
                             aria-hidden
                           >
                             {isExpanded ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
                           </button>
-                          <Button size="icon" className="shrink-0 h-8 w-8 bg-accent text-accent-foreground hover:bg-accent/90" asChild title={t("startWorkout")}>
+                          <Button
+                            size="icon"
+                            className="shrink-0 h-10 w-10 bg-primary text-primary-foreground hover:bg-primary/90 shadow-sm shadow-primary/20"
+                            asChild
+                            title={t("startWorkout")}
+                          >
                             <Link href={`/student/workouts/${w.id}/session`} aria-label={t("startWorkout")}>
-                              <Play className="h-3.5 w-3.5" aria-hidden />
+                              <Play className="h-4 w-4 fill-current" aria-hidden />
                             </Link>
                           </Button>
                         </div>

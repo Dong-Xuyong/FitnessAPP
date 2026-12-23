@@ -453,7 +453,6 @@ const translations = {
     weeklySchedulingOpenAccess: "This student uses open access — calendar booking is not required.",
     weeklySchedulingNoPlan: "Set sessions per week in Billing first.",
     weeklySchedulingNoSlotDuration: "No session duration configured.",
-    weeklySchedulingDayUnavailable: "Unavailable",
     weeklySchedulingWeekPickerTitle: "Choose cycle start week",
     weeklySchedulingWeekPickerDesc: "Pick any current or future day. The cycle starts on that week's Monday.",
     weeklySchedulingCalendarTitle: "Calendar",
@@ -1143,6 +1142,7 @@ const translations = {
     exerciseLibraryShared: "Exercise library shared by your coach.",
     unnamedExercise: "Unnamed Exercise",
     watchDemo: "Watch demo",
+    matchedExerciseDemos: "Exercise demos",
     // Student Exercise History
     searchExerciseHistory: "Search your exercises and review weight and reps done.",
     searchExercisesTitle: "Search Exercises",
@@ -1712,7 +1712,6 @@ const translations = {
     weeklySchedulingOpenAccess: "Este aluno usa acesso livre — a reserva no calendário não é necessária.",
     weeklySchedulingNoPlan: "Configure as sessões por semana na Faturação primeiro.",
     weeklySchedulingNoSlotDuration: "Duração de sessão não configurada.",
-    weeklySchedulingDayUnavailable: "Indisponível",
     weeklySchedulingWeekPickerTitle: "Escolher semana de início do ciclo",
     weeklySchedulingWeekPickerDesc: "Selecione um dia atual ou futuro. O ciclo inicia na segunda-feira dessa semana.",
     weeklySchedulingCalendarTitle: "Calendário",
@@ -2404,6 +2403,7 @@ const translations = {
     exerciseLibraryShared: "Biblioteca de exercícios partilhada pelo seu treinador.",
     unnamedExercise: "Exercício Sem Nome",
     watchDemo: "Ver demonstração",
+    matchedExerciseDemos: "Demonstrações de exercícios",
     // Student Exercise History
     searchExerciseHistory: "Pesquise os seus exercícios e reveja peso e repetições realizadas.",
     searchExercisesTitle: "Pesquisar Exercícios",
@@ -2557,7 +2557,7 @@ export function I18nProvider({ children }: { children: ReactNode }) {
   };
 
   const t = (key: TranslationKey): string => {
-    return translations[locale][key] || translations.en[key] || key;
+    return translations[locale][key] ?? translations.en[key] ?? key;
   };
 
   return (

@@ -2,13 +2,15 @@
 
 import { useEffect, useRef, useState } from "react";
 import { doc, onSnapshot, type Firestore } from "firebase/firestore";
-import { Loader2 } from "lucide-react";
+import { Loader2, ShieldCheck } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { cn } from "@/lib/utils";
 import { useI18n } from "@/lib/i18n";
 import {
   INSURANCE_FIRST_YEAR,
@@ -149,7 +151,7 @@ export function InsuranceBesideMembership({
   if (insurance.view.mode === "hidden") return null;
   if (insurance.view.mode === "before-start") {
     return (
-      <p className="text-sm font-medium break-words">
+      <p className="text-sm font-medium break-words tabular-nums">
         {t("insuranceBesideBeforeStart")
           .replace("{amount}", formatInsuranceEuro(insurance.view.amount))
           .replace("{year}", insurance.view.firstYear)}
@@ -157,7 +159,7 @@ export function InsuranceBesideMembership({
     );
   }
   return (
-    <p className="text-sm font-medium break-words">
+    <p className="text-sm font-medium break-words tabular-nums">
       {t("insuranceBesideMembership")
         .replace("{monthly}", formatInsuranceEuro(monthly))
         .replace("{amount}", formatInsuranceEuro(insurance.view.amount))
@@ -203,49 +205,74 @@ function StudentInsuranceEditor({
 
   return (
     <Card>
-      <CardHeader>
-        <CardTitle className="text-base">{t("insuranceTitle")}</CardTitle>
-        <CardDescription>
-          {beforeStart ? (
-            <>
-              {t("insuranceStartsNote").replace("{year}", String(INSURANCE_FIRST_YEAR))}{" "}
-              {t("insuranceBeforeStartHint").replace("{year}", String(INSURANCE_FIRST_YEAR))}
-            </>
-          ) : (
-            <>
-              {t("insuranceHint")} {t("insuranceYearLabel").replace("{year}", describedYear)}
-            </>
-          )}
-        </CardDescription>
+      <CardHeader className="pb-4">
+        <div className="flex items-start justify-between gap-3">
+          <div className="flex items-start gap-2.5 min-w-0">
+            <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
+              <ShieldCheck className="h-4 w-4" aria-hidden />
+            </span>
+            <div className="min-w-0 space-y-1">
+              <CardTitle className="text-base">{t("insuranceTitle")}</CardTitle>
+              <CardDescription className="leading-relaxed">
+                {beforeStart ? (
+                  <>
+                    {t("insuranceStartsNote").replace("{year}", String(INSURANCE_FIRST_YEAR))}{" "}
+                    {t("insuranceBeforeStartHint").replace("{year}", String(INSURANCE_FIRST_YEAR))}
+                  </>
+                ) : (
+                  <>
+                    {t("insuranceHint")} {t("insuranceYearLabel").replace("{year}", describedYear)}
+                  </>
+                )}
+              </CardDescription>
+            </div>
+          </div>
+          {showPaid ? (
+            <Badge
+              variant="outline"
+              className={cn(
+                "shrink-0 text-xs",
+                paid
+                  ? "bg-emerald-500/12 text-emerald-700 border-emerald-500/25 dark:text-emerald-400"
+                  : "bg-amber-500/12 text-amber-800 border-amber-500/30 dark:text-amber-300"
+              )}
+            >
+              {statusLabel}
+            </Badge>
+          ) : null}
+        </div>
       </CardHeader>
       <CardContent className="space-y-4">
-        <div className="space-y-2">
-          <Label htmlFor="insurance-amount">{t("insuranceAmountLabel")}</Label>
-          <Input
-            id="insurance-amount"
-            type="number"
-            inputMode="decimal"
-            min="0"
-            step="0.01"
-            value={draft}
-            onChange={(event) => onDraft(event.target.value)}
-            className="max-w-xs"
-          />
-          <p className="text-xs text-muted-foreground">{t("insuranceClearHint")}</p>
+        <div className="flex flex-col sm:flex-row sm:items-end gap-3">
+          <div className="space-y-1.5 flex-1 max-w-xs">
+            <Label htmlFor="insurance-amount">{t("insuranceAmountLabel")}</Label>
+            <Input
+              id="insurance-amount"
+              type="number"
+              inputMode="decimal"
+              min="0"
+              step="0.01"
+              value={draft}
+              onChange={(event) => onDraft(event.target.value)}
+              className="h-11 tabular-nums"
+            />
+          </div>
+          <Button type="button" onClick={onSave} disabled={busy} className="min-h-11 sm:w-auto w-full px-5">
+            {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : t("insuranceSave")}
+          </Button>
         </div>
-        <Button type="button" onClick={onSave} disabled={busy} className="min-h-11">
-          {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : t("insuranceSave")}
-        </Button>
+        <p className="text-xs text-muted-foreground">{t("insuranceClearHint")}</p>
+
         {showPaid && chooseYear ? (
-          <div className="space-y-2">
+          <div className="space-y-1.5 pt-1 border-t border-border/60">
             <Label htmlFor="insurance-pay-year">{t("insurancePrepayYear")}</Label>
             <Select value={selectedYear} onValueChange={onSelectedYear} disabled={busy}>
-              <SelectTrigger id="insurance-pay-year" className="h-9 w-[6.5rem]" aria-label={t("insurancePrepayYear")}>
+              <SelectTrigger id="insurance-pay-year" className="h-10 w-[7.5rem] tabular-nums" aria-label={t("insurancePrepayYear")}>
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
                 {payableYears.map((year) => (
-                  <SelectItem key={year} value={year}>
+                  <SelectItem key={year} value={year} className="tabular-nums">
                     {year}
                   </SelectItem>
                 ))}
@@ -254,7 +281,14 @@ function StudentInsuranceEditor({
           </div>
         ) : null}
         {showPaid ? (
-          <label className="flex min-h-11 items-center gap-3 rounded-md border px-3 py-2">
+          <label
+            className={cn(
+              "flex min-h-12 cursor-pointer items-center gap-3 rounded-xl border px-3.5 py-2.5 transition-colors touch-manipulation",
+              paid
+                ? "border-emerald-500/35 bg-emerald-500/8"
+                : "border-border/80 bg-muted/20 hover:bg-muted/40"
+            )}
+          >
             <Checkbox
               checked={paid}
               disabled={busy}
@@ -262,7 +296,16 @@ function StudentInsuranceEditor({
               aria-label={checkboxLabel}
             />
             <span className="text-sm font-medium">{checkboxLabel}</span>
-            <span className="ml-auto text-sm text-muted-foreground">{statusLabel}</span>
+            <span
+              className={cn(
+                "ml-auto text-xs font-semibold",
+                paid
+                  ? "text-emerald-700 dark:text-emerald-400"
+                  : "text-amber-700 dark:text-amber-400"
+              )}
+            >
+              {statusLabel}
+            </span>
           </label>
         ) : null}
       </CardContent>

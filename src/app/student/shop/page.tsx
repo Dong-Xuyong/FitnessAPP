@@ -170,7 +170,7 @@ function ShopMonthDayGroup({
               className="flex items-center justify-between gap-3 px-4 py-2"
             >
               <div className="flex items-center gap-2 min-w-0">
-                <span className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-accent/15 text-[10px] font-bold text-accent">
+                <span className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-primary/12 text-[10px] font-bold text-primary tabular-nums">
                   {purchase.quantity}
                 </span>
                 <span className="text-sm truncate">{item?.name ?? purchase.itemId}</span>
@@ -567,7 +567,7 @@ export default function StudentShopPage() {
                             key={item.id}
                             className={cn(
                               "flex items-center justify-between gap-3 rounded-xl border p-4 transition-colors",
-                              qty > 0 ? "border-accent/40 bg-accent/5" : "bg-muted/20"
+                              qty > 0 ? "border-primary/45 bg-primary/[0.06]" : "bg-muted/20"
                             )}
                           >
                             <div className="flex-1 min-w-0">

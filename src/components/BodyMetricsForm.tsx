@@ -115,8 +115,10 @@ export function BodyMetricsForm({
     const id = `body-metric-${key}`;
 
     return (
-      <div key={key} className="space-y-2 min-w-0">
-        <Label htmlFor={id}>{t(def.labelKey)}</Label>
+      <div key={key} className="space-y-1.5 min-w-0">
+        <Label htmlFor={id} className="text-xs font-medium text-muted-foreground">
+          {t(def.labelKey)}
+        </Label>
         <Input
           id={id}
           type="number"
@@ -124,6 +126,7 @@ export function BodyMetricsForm({
           step="0.1"
           min={0}
           placeholder={def.unit === "cm" ? "—" : undefined}
+          className="h-10 tabular-nums"
           value={values[key] ?? ""}
           onChange={(e) => setField(key, e.target.value)}
         />
@@ -139,7 +142,7 @@ export function BodyMetricsForm({
       className={
         compact
           ? "space-y-4 min-w-0"
-          : "space-y-4 rounded-lg border-2 border-dashed border-border/80 bg-muted/20 p-3 sm:p-4 min-w-0"
+          : "space-y-4 rounded-xl border border-dashed border-border/80 bg-muted/20 p-3.5 sm:p-4 min-w-0"
       }
     >
       {showComposition && (
@@ -149,14 +152,17 @@ export function BodyMetricsForm({
           </div>
 
           <Collapsible open={advancedOpen} onOpenChange={setAdvancedOpen}>
-            <div className="flex items-center gap-1">
+            <div className="flex items-center gap-1.5">
               <CollapsibleTrigger asChild>
                 <button
                   type="button"
-                  className="flex flex-1 items-center justify-between gap-2 rounded-md px-1 py-1.5 text-left text-xs font-medium text-muted-foreground hover:bg-muted/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  className="flex flex-1 items-center justify-between gap-2 rounded-lg px-2 py-2 text-left text-xs font-medium text-muted-foreground transition-colors hover:bg-muted/50 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                   aria-label={t("bodyMetricsMoreMetrics")}
                 >
-                  <SlidersHorizontal className="h-3.5 w-3.5 shrink-0" aria-hidden />
+                  <span className="flex items-center gap-1.5 truncate">
+                    <SlidersHorizontal className="h-3.5 w-3.5 shrink-0" aria-hidden />
+                    {t("bodyMetricsMoreMetrics")}
+                  </span>
                   {advancedOpen ? (
                     <ChevronUp className="h-3.5 w-3.5 shrink-0" />
                   ) : (
@@ -166,7 +172,7 @@ export function BodyMetricsForm({
               </CollapsibleTrigger>
               <button
                 type="button"
-                className="inline-flex h-7 w-7 items-center justify-center rounded-md text-muted-foreground hover:bg-muted/40"
+                className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-muted-foreground hover:bg-muted/50 hover:text-foreground"
                 title={t("bodyMetricsManualCompositionHint")}
                 aria-label={t("bodyMetricsManualCompositionHint")}
               >
@@ -183,7 +189,7 @@ export function BodyMetricsForm({
       )}
 
       {showMeasurements && (
-        <div className={`space-y-3 ${showComposition ? "pt-2 border-t border-border/40" : ""}`}>
+        <div className={`space-y-3 ${showComposition ? "pt-3 border-t border-border/50" : ""}`}>
           <div className="space-y-3">
             {MEASUREMENT_PAIRS.map(([right, left]) => (
               <div key={right} className="grid grid-cols-2 gap-3">
@@ -200,14 +206,13 @@ export function BodyMetricsForm({
 
       <Button
         type="button"
-        size="icon"
-        className="w-full sm:w-10"
+        className="w-full sm:w-auto min-h-11 gap-2 px-5"
         onClick={handleSave}
         disabled={isSaving}
         aria-label={t("coachBodyMetricSave")}
-        title={t("coachBodyMetricSave")}
       >
         {isSaving ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> : <Save className="h-4 w-4" aria-hidden />}
+        <span>{t("coachBodyMetricSave")}</span>
       </Button>
     </div>
   );

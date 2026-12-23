@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import Image from "next/image";
 import { usePathname, useRouter } from "next/navigation";
 import { cn } from "@/lib/utils";
 import { useI18n, type TranslationKey } from "@/lib/i18n";
@@ -30,6 +31,9 @@ import {
   Sidebar,
   SidebarContent,
   SidebarFooter,
+  SidebarGroup,
+  SidebarGroupContent,
+  SidebarGroupLabel,
   SidebarHeader,
   SidebarInset,
   SidebarMenu,
@@ -150,16 +154,17 @@ function TrainerSidebarIdentity({
             href="/dashboard"
             onClick={onNavigate}
             aria-label={displayName}
-            className="flex items-center justify-center rounded-lg transition-colors hover:bg-sidebar-accent"
+            className="flex items-center justify-center rounded-xl p-1 transition-colors hover:bg-sidebar-accent"
           >
-            <Avatar className="h-9 w-9 shrink-0 ring-2 ring-primary/10">
+            <Avatar className="h-9 w-9 shrink-0 ring-2 ring-primary/20">
               <AvatarImage src={avatarSrc} alt="" />
-              <AvatarFallback className="text-sm">{fallback}</AvatarFallback>
+              <AvatarFallback className="text-sm font-semibold">{fallback}</AvatarFallback>
             </Avatar>
           </Link>
         </TooltipTrigger>
         <TooltipContent side="right" className="max-w-[220px]">
-          <p className="font-medium">{displayName}</p>
+          <p className="font-semibold">{displayName}</p>
+          <p className="text-xs text-muted-foreground">Sergio Oliveira PT</p>
         </TooltipContent>
       </Tooltip>
     );
@@ -167,8 +172,8 @@ function TrainerSidebarIdentity({
 
   const wrapClass =
     layout === "vertical"
-      ? "flex flex-col items-center gap-3 rounded-lg p-2 -m-2 transition-colors hover:bg-sidebar-accent"
-      : "flex flex-row items-center gap-3 rounded-lg p-2 -m-2 transition-colors hover:bg-sidebar-accent";
+      ? "flex flex-col items-center gap-3 rounded-xl p-2 -m-2 transition-colors hover:bg-sidebar-accent"
+      : "flex flex-row items-center gap-3 rounded-xl p-1.5 transition-colors hover:bg-sidebar-accent";
 
   const textAlign = layout === "vertical" ? "text-center" : "text-left";
 
@@ -176,17 +181,20 @@ function TrainerSidebarIdentity({
     <Link href="/dashboard" className={wrapClass} onClick={onNavigate}>
       <Avatar
         className={cn(
-          "shrink-0 ring-2 ring-primary/10",
-          layout === "vertical" ? "h-16 w-16" : "h-12 w-12"
+          "shrink-0 ring-2 ring-primary/20",
+          layout === "vertical" ? "h-14 w-14" : "h-11 w-11"
         )}
       >
         <AvatarImage src={avatarSrc} alt="" />
-        <AvatarFallback className={layout === "vertical" ? "text-lg" : "text-sm"}>{fallback}</AvatarFallback>
+        <AvatarFallback className={layout === "vertical" ? "text-lg font-semibold" : "text-sm font-semibold"}>
+          {fallback}
+        </AvatarFallback>
       </Avatar>
       <div className={cn("min-w-0", layout === "horizontal" && "flex-1", textAlign)}>
-        <p className="text-sm font-semibold leading-snug truncate" suppressHydrationWarning>
+        <p className="font-headline text-sm font-bold leading-snug truncate" suppressHydrationWarning>
           {displayName}
         </p>
+        <p className="text-xs text-muted-foreground truncate">Sergio Oliveira PT</p>
       </div>
     </Link>
   );
@@ -203,11 +211,11 @@ function TrainerLocaleToggle({
 }) {
   const menu = (
     <DropdownMenuContent align={collapsed ? "center" : "start"} side={collapsed ? "right" : "top"}>
-      <DropdownMenuItem onClick={() => setLocale("en")} className={locale === "en" ? "font-bold" : ""}>
-        English
-      </DropdownMenuItem>
-      <DropdownMenuItem onClick={() => setLocale("pt")} className={locale === "pt" ? "font-bold" : ""}>
+      <DropdownMenuItem onClick={() => setLocale("pt")} className={locale === "pt" ? "font-semibold" : ""}>
         Português
+      </DropdownMenuItem>
+      <DropdownMenuItem onClick={() => setLocale("en")} className={locale === "en" ? "font-semibold" : ""}>
+        English
       </DropdownMenuItem>
     </DropdownMenuContent>
   );
@@ -216,7 +224,7 @@ function TrainerLocaleToggle({
     return (
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
-          <Button variant="ghost" size="icon" className="h-8 w-8 shrink-0 text-muted-foreground">
+          <Button variant="ghost" size="icon" className="h-9 w-9 shrink-0 text-muted-foreground">
             <Globe className="h-4 w-4" />
             <span className="sr-only">Language</span>
           </Button>
@@ -229,7 +237,7 @@ function TrainerLocaleToggle({
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button variant="outline" size="icon" className="shrink-0">
+        <Button variant="outline" size="icon" className="h-10 w-10 shrink-0">
           <Globe className="h-4 w-4" />
           <span className="sr-only">Language</span>
         </Button>
@@ -251,7 +259,7 @@ function TrainerSidebarUtilityControls({
   if (collapsed) {
     return (
       <div className="flex flex-col items-center gap-1">
-        <ThemeToggle variant="ghost" className="h-8 w-8 text-muted-foreground" />
+        <ThemeToggle variant="ghost" className="h-9 w-9 text-muted-foreground" />
         <TrainerLocaleToggle locale={locale} setLocale={setLocale} collapsed />
       </div>
     );
@@ -259,7 +267,7 @@ function TrainerSidebarUtilityControls({
 
   return (
     <div className="flex items-center gap-2">
-      <ThemeToggle />
+      <ThemeToggle className="h-10 w-10" />
       <TrainerLocaleToggle locale={locale} setLocale={setLocale} />
     </div>
   );
@@ -269,10 +277,12 @@ function CoachBirthdaysButton({
   upcomingBirthdays,
   t,
   onNavigate,
+  collapsed,
 }: {
   upcomingBirthdays: UpcomingBirthdayStudent[];
   t: SidebarTranslate;
   onNavigate: () => void;
+  collapsed: boolean;
 }) {
   const [open, setOpen] = useState(false);
   const count = upcomingBirthdays.length;
@@ -281,24 +291,47 @@ function CoachBirthdaysButton({
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
-        <SidebarMenuButton
-          aria-label={t("coachBirthdaysNavTitle")}
-          className={cn("relative h-8 w-8 justify-center", today && "text-rose-600")}
-        >
-          <Cake className="h-5 w-5" />
-          {count > 0 ? (
-            <span className="absolute -right-0.5 -top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-rose-600 px-1 text-[10px] font-medium leading-none text-white">
-              {count}
-            </span>
-          ) : null}
-        </SidebarMenuButton>
-      </PopoverTrigger>
-      <PopoverContent side="right" align="end" className="w-64 p-2">
-        <p className="px-2 py-1 text-sm font-medium">{t("coachBirthdaysNavTitle")}</p>
-        {count === 0 ? (
-          <p className="px-2 pb-1 text-xs text-muted-foreground">{t("coachBirthdaysNavEmpty")}</p>
+        {collapsed ? (
+          <SidebarMenuButton
+            aria-label={t("coachBirthdaysNavTitle")}
+            tooltip={t("coachBirthdaysNavTitle")}
+            className={cn(
+              "relative h-9 w-9 justify-center rounded-lg",
+              today && "text-rose-600 dark:text-rose-400"
+            )}
+          >
+            <Cake className="h-5 w-5" />
+            {count > 0 ? (
+              <span className="absolute -right-0.5 -top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-rose-600 px-1 text-[10px] font-semibold leading-none tabular-nums text-white shadow-sm">
+                {count}
+              </span>
+            ) : null}
+          </SidebarMenuButton>
         ) : (
-          <div className="flex max-h-72 flex-col">
+          <SidebarMenuButton
+            aria-label={t("coachBirthdaysNavTitle")}
+            size="lg"
+            className={cn(
+              "h-11 font-medium",
+              today && "text-rose-600 dark:text-rose-400"
+            )}
+          >
+            <Cake className="h-5 w-5 shrink-0" />
+            <span className="flex-1 truncate">{t("coachBirthdaysNavTitle")}</span>
+            {count > 0 ? (
+              <span className="ml-auto inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-rose-600 px-1.5 text-[11px] font-semibold tabular-nums text-white">
+                {count}
+              </span>
+            ) : null}
+          </SidebarMenuButton>
+        )}
+      </PopoverTrigger>
+      <PopoverContent side={collapsed ? "right" : "top"} align="end" className="w-64 p-2 rounded-xl">
+        <p className="px-2 py-1.5 font-headline text-sm font-semibold">{t("coachBirthdaysNavTitle")}</p>
+        {count === 0 ? (
+          <p className="px-2 pb-1.5 text-xs text-muted-foreground">{t("coachBirthdaysNavEmpty")}</p>
+        ) : (
+          <div className="flex max-h-72 flex-col overflow-y-auto">
             {upcomingBirthdays.map((b) => (
               <Link
                 key={b.id}
@@ -307,13 +340,15 @@ function CoachBirthdaysButton({
                   setOpen(false);
                   onNavigate();
                 }}
-                className="flex items-center justify-between gap-3 rounded-md px-2 py-1.5 text-sm hover:bg-accent"
+                className="flex items-center justify-between gap-3 rounded-lg px-2.5 py-2 text-sm transition-colors hover:bg-accent"
               >
-                <span className="truncate">{b.name}</span>
+                <span className="truncate font-medium">{b.name}</span>
                 <span
                   className={cn(
                     "shrink-0 text-xs tabular-nums",
-                    b.daysUntil === 0 ? "font-medium text-rose-600" : "text-muted-foreground"
+                    b.daysUntil === 0
+                      ? "font-semibold text-rose-600 dark:text-rose-400"
+                      : "text-muted-foreground"
                   )}
                 >
                   {formatBirthdayWhenLabel(b.daysUntil, t)}
@@ -347,7 +382,7 @@ function AppSidebar({
   upcomingBirthdays: UpcomingBirthdayStudent[];
 }) {
   const { state, isMobile, setOpenMobile } = useSidebar();
-  const collapsed = state === "collapsed";
+  const collapsed = !isMobile && state === "collapsed";
 
   const handleNavClick = () => {
     if (isMobile) setOpenMobile(false);
@@ -362,8 +397,8 @@ function AppSidebar({
     <Sidebar collapsible="icon" className="border-sidebar-border">
       <SidebarHeader
         className={cn(
-          "w-full min-w-0 items-center",
-          collapsed ? "px-0 py-3" : isMobile ? "p-4 pr-14" : "border-b border-sidebar-border p-4 pb-4"
+          "w-full min-w-0 border-b border-sidebar-border/80",
+          collapsed ? "items-center px-0 py-3" : isMobile ? "p-4 pr-14" : "p-4 pb-4"
         )}
       >
         <TrainerSidebarIdentity
@@ -375,78 +410,132 @@ function AppSidebar({
         />
       </SidebarHeader>
 
-      <SidebarContent className="gap-0">
+      <SidebarContent className={cn("gap-0", isMobile && "py-2")}>
         <nav aria-label={t("sidebarNavigation")}>
-          <SidebarMenu className="items-center gap-1 px-0 py-1">
-            {coachNavItems
-              .filter((item) => item.key !== "myProfile")
-              .map((item) => {
-                const isActive = isNavItemActive(pathname, item.href);
-                return (
-                  <SidebarMenuItem key={item.key}>
-                    <SidebarMenuButton
-                      asChild
-                      isActive={isActive}
-                      tooltip={t(item.key)}
-                      className="h-8 w-8 justify-center"
-                    >
-                      <Link
-                        href={item.href}
-                        onClick={handleNavClick}
-                        aria-label={t(item.key)}
-                        aria-current={isActive ? "page" : undefined}
+          {collapsed ? (
+            <SidebarMenu className="items-center gap-1.5 px-0 py-2">
+              {coachNavItems
+                .filter((item) => item.key !== "myProfile")
+                .map((item) => {
+                  const isActive = isNavItemActive(pathname, item.href);
+                  return (
+                    <SidebarMenuItem key={item.key}>
+                      <SidebarMenuButton
+                        asChild
+                        isActive={isActive}
+                        tooltip={t(item.key)}
+                        className={cn(
+                          "h-9 w-9 justify-center rounded-lg",
+                          isActive && "bg-primary/12 text-primary hover:bg-primary/15 hover:text-primary"
+                        )}
                       >
-                        <item.icon className="h-5 w-5" />
-                      </Link>
-                    </SidebarMenuButton>
-                  </SidebarMenuItem>
-                );
-              })}
-          </SidebarMenu>
+                        <Link
+                          href={item.href}
+                          onClick={handleNavClick}
+                          aria-label={t(item.key)}
+                          aria-current={isActive ? "page" : undefined}
+                        >
+                          <item.icon className="h-[19px] w-[19px]" />
+                        </Link>
+                      </SidebarMenuButton>
+                    </SidebarMenuItem>
+                  );
+                })}
+            </SidebarMenu>
+          ) : (
+            coachNavGroups.map((group) => (
+              <SidebarGroup key={group.key} className="py-1.5">
+                <SidebarGroupLabel className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground/80">
+                  {t(group.key)}
+                </SidebarGroupLabel>
+                <SidebarGroupContent>
+                  <SidebarMenu className="gap-1">
+                    {group.items.map((item) => {
+                      const isActive = isNavItemActive(pathname, item.href);
+                      return (
+                        <SidebarMenuItem key={item.key}>
+                          <SidebarMenuButton
+                            asChild
+                            isActive={isActive}
+                            size="lg"
+                            className={cn(
+                              "h-11 rounded-lg font-medium",
+                              isActive && "bg-primary/12 text-primary hover:bg-primary/15 hover:text-primary"
+                            )}
+                          >
+                            <Link
+                              href={item.href}
+                              onClick={handleNavClick}
+                              aria-current={isActive ? "page" : undefined}
+                            >
+                              <item.icon className="h-5 w-5" />
+                              <span>{t(item.key)}</span>
+                            </Link>
+                          </SidebarMenuButton>
+                        </SidebarMenuItem>
+                      );
+                    })}
+                  </SidebarMenu>
+                </SidebarGroupContent>
+              </SidebarGroup>
+            ))
+          )}
         </nav>
       </SidebarContent>
 
-      <SidebarFooter className="items-center gap-1 border-t border-sidebar-border p-1.5">
-        <SidebarMenu className="items-center">
+      <SidebarFooter
+        className={cn(
+          "border-t border-sidebar-border/80",
+          collapsed ? "items-center gap-1.5 p-2" : "gap-2.5 p-4 pb-6"
+        )}
+      >
+        <SidebarMenu className={collapsed ? "items-center gap-1" : "gap-1"}>
           <SidebarMenuItem>
             <CoachBirthdaysButton
               upcomingBirthdays={upcomingBirthdays}
               t={t}
               onNavigate={handleNavClick}
+              collapsed={collapsed}
             />
           </SidebarMenuItem>
-          <SidebarMenuItem>
-            <SidebarMenuButton
-              asChild
-              isActive={isNavItemActive(pathname, "/profile")}
-              tooltip={t("myProfile")}
-              className="h-8 w-8 justify-center"
-            >
-              <Link
-                href="/profile"
-                onClick={handleNavClick}
-                aria-label={t("myProfile")}
-                aria-current={isNavItemActive(pathname, "/profile") ? "page" : undefined}
+          {collapsed ? (
+            <SidebarMenuItem>
+              <SidebarMenuButton
+                asChild
+                isActive={isNavItemActive(pathname, "/profile")}
+                tooltip={t("myProfile")}
+                className={cn(
+                  "h-9 w-9 justify-center rounded-lg",
+                  isNavItemActive(pathname, "/profile") &&
+                    "bg-primary/12 text-primary hover:bg-primary/15 hover:text-primary"
+                )}
               >
-                <User className="h-5 w-5" />
-              </Link>
-            </SidebarMenuButton>
-          </SidebarMenuItem>
+                <Link
+                  href="/profile"
+                  onClick={handleNavClick}
+                  aria-label={t("myProfile")}
+                  aria-current={isNavItemActive(pathname, "/profile") ? "page" : undefined}
+                >
+                  <User className="h-[19px] w-[19px]" />
+                </Link>
+              </SidebarMenuButton>
+            </SidebarMenuItem>
+          ) : null}
         </SidebarMenu>
         <TrainerSidebarUtilityControls locale={locale} setLocale={setLocale} collapsed={collapsed} />
         {collapsed ? (
           <SidebarMenuButton
             tooltip={t("logout")}
             aria-label={t("logout")}
-            className="h-8 w-8 justify-center text-muted-foreground"
+            className="h-9 w-9 justify-center rounded-lg text-muted-foreground hover:text-destructive"
             onClick={handleSignOut}
           >
-            <LogOut className="h-5 w-5" />
+            <LogOut className="h-[19px] w-[19px]" />
           </SidebarMenuButton>
         ) : (
           <Button
             variant="ghost"
-            className="w-full justify-start gap-3 text-muted-foreground"
+            className="h-11 w-full justify-start gap-3 text-muted-foreground hover:text-destructive"
             onClick={handleSignOut}
           >
             <LogOut className="h-5 w-5" />
@@ -454,7 +543,6 @@ function AppSidebar({
           </Button>
         )}
       </SidebarFooter>
-
     </Sidebar>
   );
 }
@@ -467,11 +555,23 @@ function CoachTopBar() {
   if (openMobile) return null;
 
   return (
-    <header className="sticky top-0 z-40 flex h-[calc(3.5rem+env(safe-area-inset-top))] shrink-0 items-center gap-2 bg-background px-2 pt-[env(safe-area-inset-top)] md:hidden">
-      <SidebarTrigger className="-ml-1 shadow-sm" />
-      <span className="truncate text-sm font-semibold">
-        {t(activeNavItem?.key ?? "dashboard")}
-      </span>
+    <header className="sticky top-0 z-40 flex h-[calc(3.5rem+env(safe-area-inset-top))] shrink-0 items-center justify-between gap-2 border-b border-border/70 bg-background/85 px-2.5 pt-[env(safe-area-inset-top)] backdrop-blur-md supports-[backdrop-filter]:bg-background/70 md:hidden">
+      <div className="flex items-center gap-2 min-w-0">
+        <SidebarTrigger className="-ml-0.5 rounded-xl" />
+        <div className="relative h-7 w-7 shrink-0 overflow-hidden rounded-md bg-black ring-1 ring-border/70 p-0.5">
+          <Image
+            src="/sergio-oliveira-logo.png"
+            alt=""
+            width={28}
+            height={28}
+            className="h-full w-full object-contain"
+          />
+        </div>
+        <span className="truncate font-headline text-sm font-bold tracking-tight">
+          {t(activeNavItem?.key ?? "dashboard")}
+        </span>
+      </div>
+      <ThemeToggle variant="ghost" className="h-9 w-9 shrink-0 text-muted-foreground" />
     </header>
   );
 }
@@ -523,7 +623,7 @@ export function Navigation({ children }: { children: React.ReactNode }) {
     <SidebarProvider open={false}>
       <a
         href="#main-content"
-        className="fixed left-4 top-[calc(1rem+env(safe-area-inset-top))] z-[100] -translate-y-[200%] rounded-md bg-background px-4 py-3 font-medium shadow-lg transition-transform focus:translate-y-0"
+        className="fixed left-4 top-[calc(1rem+env(safe-area-inset-top))] z-[100] -translate-y-[200%] rounded-lg bg-card px-4 py-3 text-sm font-semibold shadow-lg ring-1 ring-border transition-transform focus:translate-y-0"
       >
         {t("skipToContent")}
       </a>
@@ -542,24 +642,26 @@ export function Navigation({ children }: { children: React.ReactNode }) {
         <div
           id="main-content"
           tabIndex={-1}
-          className="flex-1 min-w-0 overflow-x-hidden overflow-y-auto px-4 pb-4 outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring md:p-6"
+          className="flex-1 min-w-0 overflow-x-hidden overflow-y-auto px-3.5 py-4 pb-[max(1.5rem,env(safe-area-inset-bottom))] outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring sm:px-6 sm:py-6"
         >
-          {trainer ? <AppUsageFeeAlert /> : null}
-          {birthdays.length > 0 ? (
-            <Alert className="mb-4 border-rose-500/40 bg-rose-500/5 text-foreground [&>svg]:text-rose-600">
-              <Cake className="h-4 w-4 shrink-0" />
-              <div>
-                <AlertTitle className="pr-8">{birthdayTitle}</AlertTitle>
-                <AlertDescription className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between sm:gap-4 mt-2">
-                  <p className="text-sm opacity-95">{birthdayDescription}</p>
-                  <Button size="sm" variant="secondary" className="shrink-0 w-fit" asChild>
-                    <Link href={birthdayHref}>{birthdayCta}</Link>
-                  </Button>
-                </AlertDescription>
-              </div>
-            </Alert>
-          ) : null}
-          {children}
+          <div className="mx-auto w-full max-w-7xl animate-page-enter">
+            {trainer ? <AppUsageFeeAlert /> : null}
+            {birthdays.length > 0 ? (
+              <Alert className="mb-5 rounded-xl border-rose-500/35 bg-rose-500/8 text-foreground shadow-sm [&>svg]:text-rose-600 dark:[&>svg]:text-rose-400">
+                <Cake className="h-4 w-4 shrink-0" />
+                <div>
+                  <AlertTitle className="pr-8 font-headline font-semibold">{birthdayTitle}</AlertTitle>
+                  <AlertDescription className="mt-1.5 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
+                    <p className="text-sm opacity-95">{birthdayDescription}</p>
+                    <Button size="sm" variant="secondary" className="shrink-0 w-fit" asChild>
+                      <Link href={birthdayHref}>{birthdayCta}</Link>
+                    </Button>
+                  </AlertDescription>
+                </div>
+              </Alert>
+            ) : null}
+            {children}
+          </div>
         </div>
       </SidebarInset>
     </SidebarProvider>

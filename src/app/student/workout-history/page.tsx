@@ -301,7 +301,7 @@ export default function StudentWorkoutHistoryPage() {
                         aria-expanded={isExpanded}
                         onClick={toggleExpanded}
                       >
-                        <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-accent" aria-hidden />
+                        <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600 dark:text-emerald-400" aria-hidden />
                         <div className="min-w-0 flex-1">
                           <p className="text-sm font-semibold truncate">{session.workoutTitle || t("completedWorkout")}</p>
                           {completedDate && (
@@ -321,7 +321,7 @@ export default function StudentWorkoutHistoryPage() {
                       </Button>
                     ) : (
                       <div className="flex items-start gap-3 px-3 py-2.5">
-                        <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-accent" aria-hidden />
+                        <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600 dark:text-emerald-400" aria-hidden />
                         <div className="min-w-0 flex-1">
                           <p className="text-sm font-semibold truncate">{session.workoutTitle || t("completedWorkout")}</p>
                           {completedDate && (

@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useState, useEffect, useCallback, useMemo, useRef } from "react";
@@ -7,14 +6,16 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
-import { 
-  Search, 
-  ChevronRight, 
-  Loader2, 
+import { RosterListSkeleton } from "@/components/ui/page-skeletons";
+import { cn } from "@/lib/utils";
+import {
+  Search,
+  ChevronRight,
   Users,
   Ban,
   Banknote,
   Cake,
+  X,
 } from "lucide-react";
 import Link from "next/link";
 import { useI18n } from "@/lib/i18n";
@@ -30,12 +31,15 @@ import {
 import { normalizedPaymentPaid } from "@/lib/student-payment-due";
 import { isBirthdayToday } from "@/lib/coach-birthday-reminders";
 
+type DirectoryFilter = "all" | "roster" | "pending";
+
 export default function StudentsPage() {
   const { user } = useUser();
   const db = useFirestore();
   const { t, locale } = useI18n();
-  
+
   const [searchQuery, setSearchQuery] = useState("");
+  const [directoryFilter, setDirectoryFilter] = useState<DirectoryFilter>("all");
 
   // All Students Query - Show all students from the global collection
   const allStudentsQuery = useMemoFirebase(() => {
@@ -52,13 +56,17 @@ export default function StudentsPage() {
   }, [db, user]);
   const { data: rosterStudents, isLoading: isRosterLoading } = useCollection(rosterQuery);
 
-  const rosterByStudentId = (rosterStudents || []).reduce<Record<string, Record<string, unknown>>>(
-    (acc, s: any) => {
-      if (typeof s.id === "string" && s.id) acc[s.id] = s;
-      if (typeof s.userId === "string" && s.userId) acc[s.userId] = s;
-      return acc;
-    },
-    {}
+  const rosterByStudentId = useMemo(
+    () =>
+      (rosterStudents || []).reduce<Record<string, Record<string, unknown>>>(
+        (acc, s: any) => {
+          if (typeof s.id === "string" && s.id) acc[s.id] = s;
+          if (typeof s.userId === "string" && s.userId) acc[s.userId] = s;
+          return acc;
+        },
+        {}
+      ),
+    [rosterStudents]
   );
 
   // Fetch latest payment status for each roster student
@@ -107,11 +115,18 @@ export default function StudentsPage() {
     return [...allStudents]
       .filter((s) => {
         if (s.id === user?.uid) return false;
-        if (!q) return true;
         const row = s as Record<string, unknown>;
+        const rosterRow = rosterByStudentId[String(s.id)] as Record<string, unknown> | undefined;
+        if (directoryFilter === "roster" && !rosterRow) return false;
+        if (directoryFilter === "pending") {
+          if (!rosterRow) return false;
+          const paymentInfo =
+            paymentStatusMap[s.id] ?? displayedRosterPaymentStatus(rosterRow);
+          if (!paymentInfo || normalizedPaymentPaid(paymentInfo.status)) return false;
+        }
+        if (!q) return true;
         const name = getStudentDisplayName(row, nameFallback).toLowerCase();
         const email = getStudentEmail(row).toLowerCase();
-        const rosterRow = rosterByStudentId[String(s.id)] as Record<string, unknown> | undefined;
         const memberNumber = firstMemberNumber(rosterRow?.memberNumber, row.memberNumber);
         return name.includes(q) || email.includes(q) || memberNumberMatchesQuery(memberNumber, q);
       })
@@ -126,149 +141,209 @@ export default function StudentsPage() {
         if (cmp !== 0) return cmp;
         return getStudentEmail(rowA).localeCompare(getStudentEmail(rowB), sortLocale, collatorOpts);
       });
-  }, [allStudents, rosterByStudentId, user?.uid, q, t, sortLocale]);
+  }, [allStudents, rosterByStudentId, paymentStatusMap, directoryFilter, user?.uid, q, t, sortLocale]);
 
   return (
     <Navigation>
-      <div className="space-y-6">
-        <div className="space-y-6">
-          <div className="flex flex-col sm:flex-row gap-4 justify-between items-start sm:items-center">
-            <div className="relative w-full sm:w-96">
-              <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-              <Input 
-                placeholder={t("searchByNameOrEmail")} 
-                className="pl-10" 
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-              />
-            </div>
+      <div className="space-y-5 sm:space-y-6 min-w-0">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+          <div className="flex items-center gap-2.5 flex-wrap">
+            <h1 className="font-headline text-2xl sm:text-3xl font-bold tracking-tight">
+              {t("students")}
+            </h1>
+            {!isLoading && (
+              <Badge variant="secondary" className="tabular-nums font-semibold">
+                {filteredStudents.length}
+              </Badge>
+            )}
           </div>
 
-          {isLoading || isRosterLoading ? (
-            <div className="flex justify-center py-12">
-              <Loader2 className="h-8 w-8 animate-spin text-primary" />
-            </div>
-          ) : (
-            <div className="grid gap-4">
-              {filteredStudents.map((student) => {
-                const row = student as Record<string, unknown>;
-                const rosterRow = rosterByStudentId[student.id] as Record<string, unknown> | undefined;
-                const displayName = getStudentDisplayName(row, t("unnamed"));
-                const email = getStudentEmail(row);
-                const memberNumber = firstMemberNumber(rosterRow?.memberNumber, row.memberNumber);
-                const privateNote =
-                  typeof rosterRow?.coachingNotes === "string" ? rosterRow.coachingNotes.trim() : "";
-                const isBlocked = rosterRow?.blocked === true;
-                const paymentInfo =
-                  paymentStatusMap[student.id] ?? displayedRosterPaymentStatus(rosterRow);
-                const initial =
-                  (displayName !== t("unnamed") ? displayName[0] : undefined) ||
-                  email[0]?.toUpperCase() ||
-                  "?";
+          <div className="flex items-center gap-1.5 rounded-xl bg-muted/70 p-1 w-full sm:w-auto">
+            {(
+              [
+                { id: "all", label: t("filterAll") },
+                { id: "roster", label: t("roster") },
+                { id: "pending", label: t("pending") },
+              ] as const
+            ).map((pill) => (
+              <button
+                key={pill.id}
+                type="button"
+                onClick={() => setDirectoryFilter(pill.id)}
+                className={cn(
+                  "flex-1 sm:flex-none rounded-lg px-3 py-1.5 text-xs font-medium transition-all duration-150 min-h-8 touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                  directoryFilter === pill.id
+                    ? "bg-card text-foreground shadow-sm font-semibold"
+                    : "text-muted-foreground hover:text-foreground"
+                )}
+              >
+                {pill.label}
+              </button>
+            ))}
+          </div>
+        </div>
 
-                return (
-                <Card key={student.id} className="hover:shadow-md transition-shadow cursor-pointer group">
+        <div className="relative w-full sm:max-w-md">
+          <Search className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+          <Input
+            placeholder={t("searchByNameOrEmail")}
+            className="pl-10 pr-9 h-10"
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+          />
+          {searchQuery ? (
+            <button
+              type="button"
+              onClick={() => setSearchQuery("")}
+              className="absolute right-1.5 top-1/2 -translate-y-1/2 inline-flex h-7 w-7 items-center justify-center rounded-md text-muted-foreground hover:bg-accent hover:text-foreground"
+              aria-label={t("cancel")}
+            >
+              <X className="h-3.5 w-3.5" />
+            </button>
+          ) : null}
+        </div>
+
+        {isLoading || isRosterLoading ? (
+          <RosterListSkeleton rows={6} />
+        ) : (
+          <div className="grid gap-3">
+            {filteredStudents.map((student) => {
+              const row = student as Record<string, unknown>;
+              const rosterRow = rosterByStudentId[student.id] as Record<string, unknown> | undefined;
+              const displayName = getStudentDisplayName(row, t("unnamed"));
+              const email = getStudentEmail(row);
+              const memberNumber = firstMemberNumber(rosterRow?.memberNumber, row.memberNumber);
+              const privateNote =
+                typeof rosterRow?.coachingNotes === "string" ? rosterRow.coachingNotes.trim() : "";
+              const isBlocked = rosterRow?.blocked === true;
+              const paymentInfo =
+                paymentStatusMap[student.id] ?? displayedRosterPaymentStatus(rosterRow);
+              const isPaid = paymentInfo ? normalizedPaymentPaid(paymentInfo.status) : false;
+              const initial =
+                (displayName !== t("unnamed") ? displayName[0] : undefined) ||
+                email[0]?.toUpperCase() ||
+                "?";
+
+              return (
+                <Card
+                  key={student.id}
+                  className="hover:border-primary/35 hover:shadow-md transition-all duration-150 cursor-pointer group"
+                >
                   <CardContent className="p-0">
-                    <Link href={`/students/${student.id}`} className="flex items-center gap-4 p-4">
-                      <Avatar className="h-12 w-12 border-2 border-primary/10 shrink-0">
+                    <Link
+                      href={`/students/${student.id}`}
+                      className="flex items-center gap-3.5 sm:gap-4 p-3.5 sm:p-4 touch-manipulation"
+                    >
+                      <Avatar className="h-11 w-11 sm:h-12 sm:w-12 ring-2 ring-primary/10 shrink-0">
                         <AvatarImage src={(row.photoUrl as string) || `https://picsum.photos/seed/${student.id}/100/100`} />
-                        <AvatarFallback>{initial}</AvatarFallback>
+                        <AvatarFallback className="font-semibold">{initial}</AvatarFallback>
                       </Avatar>
-                      <div className="flex-1 grid grid-cols-1 sm:grid-cols-2 md:grid-cols-5 gap-4 items-start sm:items-center min-w-0">
-                        <div className="min-w-0 sm:col-span-1 md:col-span-1">
-                          <p className="text-[10px] uppercase tracking-wider text-muted-foreground font-semibold mb-0.5">
-                            {t("name")}
-                          </p>
-                          <h3 className="font-semibold group-hover:text-primary transition-colors truncate">
+                      <div className="flex-1 grid grid-cols-1 md:grid-cols-12 gap-3 md:gap-4 items-center min-w-0">
+                        <div className="min-w-0 md:col-span-5">
+                          <h3 className="font-headline font-semibold text-sm sm:text-base group-hover:text-primary transition-colors truncate">
                             {displayName}
                           </h3>
-                          {rosterRow && (
-                            <Badge variant="outline" className="mt-1 text-[10px] uppercase tracking-wide">{t("roster")}</Badge>
-                          )}
-                          {memberNumber ? (
-                            <Badge variant="outline" className="mt-1 font-mono text-[10px] tracking-wide md:hidden">
-                              {t("memberNumberShort")} {memberNumber}
-                            </Badge>
-                          ) : null}
-                          {isBirthdayToday(rosterRow?.birthDate ?? row.birthDate) && (
-                            <Badge
-                              variant="outline"
-                              className="mt-1 text-[10px] uppercase tracking-wide gap-1 bg-rose-100 text-rose-900 border-rose-200"
-                            >
-                              <Cake className="h-3 w-3" />
-                              {t("coachBirthdayBadge")}
-                            </Badge>
-                          )}
-                          {isBlocked && (
-                            <Badge variant="destructive" className="mt-1 text-[10px] uppercase tracking-wide gap-1">
-                              <Ban className="h-3 w-3" /> {t("blocked")}
-                            </Badge>
-                          )}
-                          {rosterRow && paymentInfo && (
-                            <Badge
-                              variant={normalizedPaymentPaid(paymentInfo.status) ? "default" : "outline"}
-                              className={`mt-1 text-[10px] uppercase tracking-wide gap-1 ${normalizedPaymentPaid(paymentInfo.status)
-                                ? "bg-green-100 text-green-800"
-                                : "bg-yellow-100 text-yellow-800"}`}
-                            >
-                              <Banknote className="h-3 w-3" />
-                              {normalizedPaymentPaid(paymentInfo.status) ? "Paid" : "Pending"}
-                            </Badge>
-                          )}
-                          <p className="text-[10px] uppercase tracking-wider text-muted-foreground font-semibold mt-2 mb-0.5">
-                            {t("email")}
-                          </p>
                           <p
-                            className={`text-sm break-all ${email ? "text-foreground" : "text-muted-foreground italic"}`}
+                            className={cn(
+                              "text-xs sm:text-sm truncate mt-0.5",
+                              email ? "text-muted-foreground" : "text-muted-foreground/75 italic"
+                            )}
                           >
                             {email || t("noEmailOnFile")}
                           </p>
+                          <div className="flex flex-wrap gap-1.5 mt-2">
+                            {rosterRow && (
+                              <Badge variant="secondary" className="text-[10px] h-5 uppercase tracking-wide">
+                                {t("roster")}
+                              </Badge>
+                            )}
+                            {memberNumber ? (
+                              <Badge variant="outline" className="font-mono text-[10px] h-5 tracking-wide tabular-nums md:hidden">
+                                {t("memberNumberShort")} {memberNumber}
+                              </Badge>
+                            ) : null}
+                            {isBirthdayToday(rosterRow?.birthDate ?? row.birthDate) && (
+                              <Badge
+                                variant="outline"
+                                className="text-[10px] h-5 uppercase tracking-wide gap-1 bg-rose-500/12 text-rose-700 border-rose-500/25 dark:text-rose-300"
+                              >
+                                <Cake className="h-3 w-3" />
+                                {t("coachBirthdayBadge")}
+                              </Badge>
+                            )}
+                            {isBlocked && (
+                              <Badge variant="destructive" className="text-[10px] h-5 uppercase tracking-wide gap-1">
+                                <Ban className="h-3 w-3" /> {t("blocked")}
+                              </Badge>
+                            )}
+                            {rosterRow && paymentInfo && (
+                              <Badge
+                                variant="outline"
+                                className={cn(
+                                  "text-[10px] h-5 uppercase tracking-wide gap-1",
+                                  isPaid
+                                    ? "bg-emerald-500/12 text-emerald-700 border-emerald-500/25 dark:text-emerald-400"
+                                    : "bg-amber-500/12 text-amber-800 border-amber-500/30 dark:text-amber-300"
+                                )}
+                              >
+                                <Banknote className="h-3 w-3" />
+                                {isPaid ? t("paid") : t("pending")}
+                              </Badge>
+                            )}
+                          </div>
                           {privateNote && (
-                            <>
-                              <p className="text-[10px] uppercase tracking-wider text-muted-foreground font-semibold mt-2 mb-0.5">
-                                {t("privateNote")}
-                              </p>
-                              <p className="text-sm text-muted-foreground line-clamp-2">{privateNote}</p>
-                            </>
+                            <p className="text-xs text-muted-foreground line-clamp-2 mt-1.5">
+                              {t("privateNote")}: {privateNote}
+                            </p>
                           )}
                         </div>
-                        <div className="hidden md:block text-center">
-                          <p className="text-xs text-muted-foreground uppercase font-bold tracking-wider">{t("memberNumber")}</p>
-                          <p className={`text-sm font-medium font-mono ${memberNumber ? "" : "text-muted-foreground"}`}>
+                        <div className="hidden md:block md:col-span-2 text-center">
+                          <p className="text-[11px] text-muted-foreground uppercase font-semibold tracking-wider">
+                            {t("memberNumber")}
+                          </p>
+                          <p className={cn("text-sm font-medium font-mono tabular-nums mt-0.5", !memberNumber && "text-muted-foreground")}>
                             {memberNumber || "—"}
                           </p>
                         </div>
-                        <div className="hidden md:block text-center">
-                          <p className="text-xs text-muted-foreground uppercase font-bold tracking-wider">{t("goal")}</p>
-                          <p className="text-sm font-medium capitalize">
-                            {String(row.goalType || "not set").replace(/_/g, " ")}
+                        <div className="hidden md:block md:col-span-2 text-center">
+                          <p className="text-[11px] text-muted-foreground uppercase font-semibold tracking-wider">
+                            {t("goal")}
+                          </p>
+                          <p className="text-sm font-medium capitalize mt-0.5 truncate">
+                            {String(row.goalType || t("notSet")).replace(/_/g, " ")}
                           </p>
                         </div>
-                        <div className="hidden md:block text-center">
-                          <p className="text-xs text-muted-foreground uppercase font-bold tracking-wider">{t("weight")}</p>
-                          <p className="text-sm font-medium">{student.weightKg || '--'} kg</p>
+                        <div className="hidden md:block md:col-span-2 text-center">
+                          <p className="text-[11px] text-muted-foreground uppercase font-semibold tracking-wider">
+                            {t("weight")}
+                          </p>
+                          <p className="text-sm font-medium tabular-nums mt-0.5">
+                            {student.weightKg || "--"} kg
+                          </p>
                         </div>
-                        <div className="text-right flex items-center justify-end gap-4 sm:col-span-2 md:col-span-1">
-                          <ChevronRight className="h-5 w-5 text-muted-foreground group-hover:translate-x-1 transition-transform shrink-0" />
+                        <div className="hidden md:flex md:col-span-1 items-center justify-end">
+                          <ChevronRight className="h-5 w-5 text-muted-foreground/70 group-hover:translate-x-0.5 group-hover:text-primary transition-all shrink-0" />
                         </div>
                       </div>
+                      <ChevronRight className="h-5 w-5 md:hidden text-muted-foreground/70 group-hover:translate-x-0.5 group-hover:text-primary transition-all shrink-0" />
                     </Link>
                   </CardContent>
                 </Card>
               );
-              })}
-              {filteredStudents.length === 0 && !isLoading && (
-                <div className="text-center py-20 text-muted-foreground border-2 border-dashed rounded-lg bg-accent/5">
-                  <Users className="h-10 w-10 mx-auto mb-4 opacity-20" />
-                  <p className="text-lg font-medium">{t("noStudentsFound")}</p>
-                  <p className="text-sm">
-                    {searchQuery ? t("tryDifferentSearchTerm") : t("noStudentsInSystem")}
-                  </p>
+            })}
+            {filteredStudents.length === 0 && !isLoading && (
+              <div className="text-center py-16 text-muted-foreground border-2 border-dashed rounded-xl bg-muted/20 px-4">
+                <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-2xl bg-primary/10 text-primary">
+                  <Users className="h-6 w-6" />
                 </div>
-              )}
-            </div>
-          )}
-        </div>
+                <p className="font-headline text-base font-semibold text-foreground">{t("noStudentsFound")}</p>
+                <p className="text-sm mt-1">
+                  {searchQuery ? t("tryDifferentSearchTerm") : t("noStudentsInSystem")}
+                </p>
+              </div>
+            )}
+          </div>
+        )}
       </div>
     </Navigation>
   );

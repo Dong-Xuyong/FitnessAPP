@@ -74,12 +74,15 @@ export function StudentPaymentHistoryList({
         return (
           <li
             key={p.id}
-            className="rounded-lg border bg-muted/20 p-3 space-y-2"
+            className="rounded-xl border border-border/70 bg-muted/20 p-3.5 space-y-2"
           >
             <div className="flex flex-wrap items-center justify-between gap-2">
               <p className="font-semibold capitalize">{periodLabel}</p>
               <div className="flex items-center gap-2">
-                <Badge className="bg-green-100 text-green-800 dark:bg-green-950/50 dark:text-green-200">
+                <Badge
+                  variant="outline"
+                  className="bg-emerald-500/12 text-emerald-700 border-emerald-500/25 dark:text-emerald-400"
+                >
                   {t("paid")}
                 </Badge>
                 <span className="text-sm font-bold tabular-nums">
