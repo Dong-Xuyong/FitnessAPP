@@ -55,13 +55,13 @@ export function StudentPendingPaymentCard({
     membershipDiscountApplied(listMonthlyRate, amount, loyaltyDiscountPercent, loyaltyDiscountActive);
 
   return (
-    <Card className="border-amber-500/40 bg-amber-500/5">
+    <Card className="border-amber-500/35 bg-amber-500/[0.06]">
       <CardHeader className="pb-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <CardTitle className="text-lg">{t("pendingPaymentTitle")}</CardTitle>
+          <CardTitle className="text-base sm:text-lg">{t("pendingPaymentTitle")}</CardTitle>
           <Badge
             variant="outline"
-            className="bg-amber-100 text-amber-900 border-amber-300 dark:bg-amber-950/50 dark:text-amber-200 dark:border-amber-700"
+            className="bg-amber-500/15 text-amber-800 border-amber-500/30 dark:text-amber-300"
           >
             {t("pending")}
           </Badge>

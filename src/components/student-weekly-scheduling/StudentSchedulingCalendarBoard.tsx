@@ -291,7 +291,7 @@ export function StudentSchedulingCalendarBoard({
               onVacation: isOnVacationDay,
             }}
             modifiersClassNames={{
-              hasSlots: "bg-accent/20 text-accent font-semibold rounded-full",
+              hasSlots: "bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 font-semibold rounded-full",
               unavailable: "opacity-40 line-through text-muted-foreground",
               onVacation:
                 "ring-2 ring-orange-400/80 dark:ring-orange-500 ring-offset-2 ring-offset-background rounded-full",
@@ -301,7 +301,7 @@ export function StudentSchedulingCalendarBoard({
 
           <div className="flex flex-wrap gap-3 text-xs text-muted-foreground">
             <span className="flex items-center gap-1.5">
-              <span className="w-3 h-3 rounded-full bg-accent/30 border border-accent/40 inline-block" />
+              <span className="w-3 h-3 rounded-full bg-emerald-500/40 border border-emerald-500/60 inline-block" />
               {t("weeklySchedulingLegendHasSessions")}
             </span>
             <span className="flex items-center gap-1.5">

@@ -696,20 +696,20 @@ function ProgressPageContent() {
                 </CardContent>
               </Card>
 
-              <Card className="bg-accent text-accent-foreground">
+              <Card className="border-primary/25 bg-primary/[0.06]">
                 <CardHeader>
-                  <CardTitle className="flex items-center gap-2">
-                    <Users className="h-5 w-5" />
+                  <CardTitle className="flex items-center gap-2 text-base">
+                    <Users className="h-5 w-5 text-primary" />
                     {t("growthMetric")}
                   </CardTitle>
                 </CardHeader>
                 <CardContent>
                   {!metricsShown && !metricsLoadFailed ? (
-                    <Loader2 className="h-8 w-8 animate-spin mb-2" />
+                    <Loader2 className="h-8 w-8 animate-spin mb-2 text-primary" />
                   ) : (
-                    <div className="text-4xl font-bold mb-2">+{growthMetric}kg</div>
+                    <div className="font-headline text-4xl font-bold mb-2 tabular-nums">+{growthMetric}kg</div>
                   )}
-                  <p className="text-sm opacity-90">{t("teamGrowthDesc")}</p>
+                  <p className="text-sm text-muted-foreground">{t("teamGrowthDesc")}</p>
                 </CardContent>
               </Card>
 

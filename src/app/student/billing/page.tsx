@@ -1,7 +1,7 @@
 "use client";
 
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Loader2 } from "lucide-react";
+import { RosterListSkeleton } from "@/components/ui/page-skeletons";
 import { useUser, useFirestore } from "@/firebase";
 import { useI18n } from "@/lib/i18n";
 import { useStudentBillingData } from "@/hooks/use-student-billing-data";
@@ -25,14 +25,18 @@ export default function StudentBillingPage() {
 
   if (isUserLoading || loading) {
     return (
-      <div className="flex items-center justify-center h-[60vh]">
-        <Loader2 className="h-8 w-8 animate-spin text-primary" />
+      <div className="max-w-2xl">
+        <RosterListSkeleton rows={4} />
       </div>
     );
   }
 
   return (
-    <div className="space-y-6 w-full min-w-0 max-w-2xl">
+    <div className="space-y-5 sm:space-y-6 w-full min-w-0 max-w-2xl">
+      <header>
+        <h1 className="font-headline text-2xl sm:text-3xl font-bold tracking-tight">{t("billing")}</h1>
+      </header>
+
       {plan ? <StudentCurrentPlanCard plan={plan} /> : null}
       <StudentInsuranceReadOnly monthly={plan?.monthlyRate ?? 0} />
 
@@ -48,12 +52,12 @@ export default function StudentBillingPage() {
       ) : null}
 
       <Card>
-        <CardHeader>
-          <CardTitle className="text-lg">{t("paymentInstructionsTitle")}</CardTitle>
+        <CardHeader className="pb-3">
+          <CardTitle className="text-base sm:text-lg">{t("paymentInstructionsTitle")}</CardTitle>
         </CardHeader>
         <CardContent>
           {paymentInstructions ? (
-            <p className="text-sm whitespace-pre-wrap">{paymentInstructions}</p>
+            <p className="text-sm whitespace-pre-wrap leading-relaxed">{paymentInstructions}</p>
           ) : (
             <p className="text-sm text-muted-foreground italic">{t("notSet")}</p>
           )}
@@ -61,8 +65,8 @@ export default function StudentBillingPage() {
       </Card>
 
       <Card>
-        <CardHeader>
-          <CardTitle className="text-lg">{t("paymentHistory")}</CardTitle>
+        <CardHeader className="pb-3">
+          <CardTitle className="text-base sm:text-lg">{t("paymentHistory")}</CardTitle>
         </CardHeader>
         <CardContent>
           <StudentPaymentHistoryList

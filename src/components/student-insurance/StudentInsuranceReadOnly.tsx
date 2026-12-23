@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { doc, getDoc } from "firebase/firestore";
-import { Shield } from "lucide-react";
+import { ShieldCheck } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { useFirestore, useUser } from "@/firebase";
 import { useI18n } from "@/lib/i18n";
@@ -83,13 +83,15 @@ export function StudentInsuranceReadOnly({ monthly }: { monthly: number }) {
   return (
     <Card>
       <CardHeader className="pb-3">
-        <CardTitle className="flex items-center gap-2 text-lg">
-          <Shield className="h-4 w-4 text-primary" />
+        <CardTitle className="flex items-center gap-2.5 text-base sm:text-lg">
+          <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary/10 text-primary shrink-0">
+            <ShieldCheck className="h-4 w-4" />
+          </span>
           {t("insuranceStudentTitle")}
         </CardTitle>
       </CardHeader>
       <CardContent>
-        <p className="text-sm font-medium break-words">{line}</p>
+        <p className="text-sm font-medium break-words tabular-nums">{line}</p>
       </CardContent>
     </Card>
   );

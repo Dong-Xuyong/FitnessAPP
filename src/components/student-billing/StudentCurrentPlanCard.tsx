@@ -34,15 +34,22 @@ export function StudentCurrentPlanCard({ plan }: Props) {
     <Card>
       <CardHeader className="pb-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <CardTitle className="text-lg">{t("currentPlan")}</CardTitle>
-          <Badge variant={isActive ? "default" : "secondary"}>
+          <CardTitle className="text-base sm:text-lg">{t("currentPlan")}</CardTitle>
+          <Badge
+            variant="outline"
+            className={
+              isActive
+                ? "bg-emerald-500/12 text-emerald-700 border-emerald-500/25 dark:text-emerald-400"
+                : "bg-muted text-muted-foreground"
+            }
+          >
             {isActive ? t("active") : plan.billingStatus || t("notSet")}
           </Badge>
         </div>
       </CardHeader>
       <CardContent>
         <ul className="grid gap-3 sm:grid-cols-2 text-sm">
-          <li className="flex items-start gap-2 rounded-lg border bg-muted/20 p-3">
+          <li className="flex items-start gap-2.5 rounded-xl border border-border/70 bg-muted/20 p-3.5">
             <Repeat className="h-4 w-4 shrink-0 text-primary mt-0.5" />
             <div>
               <p className="text-xs text-muted-foreground">{t("sessionDuration")}</p>

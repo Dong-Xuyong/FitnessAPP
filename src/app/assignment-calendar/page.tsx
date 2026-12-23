@@ -3948,7 +3948,7 @@ export default function AssignmentCalendarPage() {
                               </SelectContent>
                             </Select>
                             {selectedPlanId && (
-                              <p className="text-xs text-accent flex items-center gap-1">
+                              <p className="text-xs text-emerald-700 dark:text-emerald-400 flex items-center gap-1">
                                 <CheckCircle2 className="h-3 w-3" /> Plano detetado automaticamente
                               </p>
                             )}
@@ -4190,7 +4190,7 @@ export default function AssignmentCalendarPage() {
                   pendingAttendance: pendingAttendanceDates,
                 }}
                 modifiersClassNames={{
-                  hasSlots:   "bg-accent/20 text-accent font-semibold rounded-full",
+                  hasSlots:   "bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 font-semibold rounded-full",
                   hasProgram: "bg-primary/10 font-medium",
                   unavailable: "opacity-40 line-through text-muted-foreground",
                   onVacation:
@@ -4204,7 +4204,7 @@ export default function AssignmentCalendarPage() {
               {/* Legend */}
               <div className="flex flex-wrap gap-3 text-xs text-muted-foreground">
                 <span className="flex items-center gap-1.5">
-                  <span className="w-3 h-3 rounded-full bg-accent/30 border border-accent/40 inline-block" />
+                  <span className="w-3 h-3 rounded-full bg-emerald-500/40 border border-emerald-500/60 inline-block" />
                   Com sessões
                 </span>
                 <span className="flex items-center gap-1.5">
@@ -4676,7 +4676,7 @@ export default function AssignmentCalendarPage() {
                             : isFull
                             ? "border-primary/40 bg-primary/5 hover:bg-primary/10"
                             : hasStudents
-                            ? "border-accent/30 bg-accent/5 hover:bg-accent/10"
+                            ? "border-emerald-500/35 bg-emerald-500/[0.06] hover:bg-emerald-500/10"
                             : "border-border bg-transparent hover:bg-muted/30"
                         }`}
                       >
@@ -4688,10 +4688,10 @@ export default function AssignmentCalendarPage() {
                         </div>
                         <div className={`w-0.5 h-8 rounded-full shrink-0 ${
                           isCancelled ? "bg-destructive/50"
-                          : isFull ? "bg-primary" : hasStudents ? "bg-accent" : "bg-border"}`} />
+                          : isFull ? "bg-primary" : hasStudents ? "bg-emerald-600 dark:bg-emerald-400" : "bg-border"}`} />
                         <div className={`flex items-center gap-1 text-xs font-semibold shrink-0 tabular-nums ${
                           isCancelled ? "text-destructive"
-                          : isFull ? "text-primary" : hasStudents ? "text-accent" : "text-muted-foreground"}`}>
+                          : isFull ? "text-primary" : hasStudents ? "text-emerald-700 dark:text-emerald-400" : "text-muted-foreground"}`}>
                           <Users className="h-3.5 w-3.5" /> {count}/{maxS}
                         </div>
                         <div className="flex-1 min-w-0">
