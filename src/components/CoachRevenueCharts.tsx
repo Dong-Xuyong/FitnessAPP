@@ -22,7 +22,7 @@ import { paymentMethodLabel } from "@/components/student-billing/payment-method-
 const MEMBERSHIP_COLOR = "hsl(var(--primary))";
 const SHOP_COLOR = "hsl(var(--chart-2))";
 const FORECAST_COLOR = "hsl(var(--chart-3))";
-const PAID_COLOR = "hsl(142 46% 42%)";
+const PAID_COLOR = "hsl(152 55% 40%)";
 const PENDING_COLOR = "hsl(38 92% 50%)";
 const OVERDUE_COLOR = "hsl(var(--destructive))";
 const METHOD_COLORS = [
@@ -35,6 +35,15 @@ const METHOD_COLORS = [
 
 const CHART_HEIGHT = "h-[min(40vh,320px)] w-full min-w-0 min-h-[220px] sm:min-h-[260px] sm:h-[320px]";
 const PIE_HEIGHT = "h-[240px] w-full min-w-0";
+
+const TOOLTIP_STYLE = {
+  backgroundColor: "hsl(var(--card))",
+  borderColor: "hsl(var(--border))",
+  borderRadius: "0.75rem",
+  color: "hsl(var(--foreground))",
+  boxShadow: "0 10px 25px -5px rgb(0 0 0 / 0.14)",
+  fontSize: "12px",
+};
 
 function formatEuro(n: number): string {
   if (!Number.isFinite(n)) return "—";
@@ -57,7 +66,7 @@ export function formatRevenuePeriodLabel(period: string, locale: string): string
 function ChartEmpty({ label, className = CHART_HEIGHT }: { label: string; className?: string }) {
   return (
     <div
-      className={`flex items-center justify-center text-sm text-muted-foreground border-2 border-dashed rounded-lg overflow-hidden ${className}`}
+      className={`flex items-center justify-center px-4 text-center text-sm text-muted-foreground border-2 border-dashed rounded-xl bg-muted/15 overflow-hidden ${className}`}
     >
       {label}
     </div>
@@ -87,15 +96,29 @@ export function CoachRevenueMonthlyChart({
   return (
     <div className={`overflow-hidden ${CHART_HEIGHT}`}>
       <ResponsiveContainer width="100%" height="100%">
-        <ComposedChart data={labeled} margin={{ top: 8, right: 8, bottom: 8, left: 8 }}>
-          <CartesianGrid strokeDasharray="3 3" className="stroke-border/60" />
-          <XAxis dataKey="label" tick={{ fontSize: 11 }} interval={0} angle={-35} textAnchor="end" height={56} />
+        <ComposedChart data={labeled} margin={{ top: 8, right: 8, bottom: 8, left: 4 }}>
+          <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="hsl(var(--border))" />
+          <XAxis
+            dataKey="label"
+            tick={{ fontSize: 11, fill: "hsl(var(--muted-foreground))" }}
+            axisLine={false}
+            tickLine={false}
+            interval={0}
+            angle={-35}
+            textAnchor="end"
+            height={56}
+          />
           <YAxis
-            tick={{ fontSize: 11 }}
+            tick={{ fontSize: 11, fill: "hsl(var(--muted-foreground))" }}
+            axisLine={false}
+            tickLine={false}
             tickFormatter={(v) => `€${Number(v)}`}
             width={56}
           />
           <Tooltip
+            contentStyle={TOOLTIP_STYLE}
+            labelStyle={{ marginBottom: 4, fontWeight: 600 }}
+            cursor={{ fill: "hsl(var(--muted) / 0.45)" }}
             formatter={(value, name) => {
               const n = Number(value);
               const label =
@@ -108,6 +131,8 @@ export function CoachRevenueMonthlyChart({
             }}
           />
           <Legend
+            wrapperStyle={{ fontSize: "12px", paddingTop: "8px" }}
+            iconType="circle"
             formatter={(value) =>
               value === "membership"
                 ? t("shopBillingMembership")
@@ -117,8 +142,8 @@ export function CoachRevenueMonthlyChart({
             }
           />
           <Bar dataKey="membership" stackId="collected" fill={MEMBERSHIP_COLOR} radius={[0, 0, 0, 0]} maxBarSize={36} />
-          <Bar dataKey="shop" stackId="collected" fill={SHOP_COLOR} radius={[4, 4, 0, 0]} maxBarSize={36} />
-          <Bar dataKey="forecast" fill={FORECAST_COLOR} fillOpacity={0.55} radius={[4, 4, 0, 0]} maxBarSize={36} />
+          <Bar dataKey="shop" stackId="collected" fill={SHOP_COLOR} radius={[6, 6, 0, 0]} maxBarSize={36} />
+          <Bar dataKey="forecast" fill={FORECAST_COLOR} fillOpacity={0.6} radius={[6, 6, 0, 0]} maxBarSize={36} />
         </ComposedChart>
       </ResponsiveContainer>
     </div>
@@ -149,13 +174,13 @@ export function CoachRevenueMixChart({
     <div className={`overflow-hidden ${PIE_HEIGHT}`}>
       <ResponsiveContainer width="100%" height="100%">
         <PieChart>
-          <Pie data={data} dataKey="value" nameKey="name" innerRadius={48} outerRadius={78} paddingAngle={2}>
+          <Pie data={data} dataKey="value" nameKey="name" innerRadius={50} outerRadius={80} paddingAngle={2.5} strokeWidth={0}>
             {data.map((row) => (
               <Cell key={row.key} fill={row.color} />
             ))}
           </Pie>
-          <Tooltip formatter={(value) => formatEuroValue(value)} />
-          <Legend />
+          <Tooltip contentStyle={TOOLTIP_STYLE} formatter={(value) => formatEuroValue(value)} />
+          <Legend wrapperStyle={{ fontSize: "12px" }} iconType="circle" />
         </PieChart>
       </ResponsiveContainer>
     </div>
@@ -185,13 +210,13 @@ export function CoachRevenueMethodChart({
     <div className={`overflow-hidden ${PIE_HEIGHT}`}>
       <ResponsiveContainer width="100%" height="100%">
         <PieChart>
-          <Pie data={data} dataKey="amount" nameKey="name" innerRadius={48} outerRadius={78} paddingAngle={2}>
+          <Pie data={data} dataKey="amount" nameKey="name" innerRadius={50} outerRadius={80} paddingAngle={2.5} strokeWidth={0}>
             {data.map((row, i) => (
               <Cell key={row.method} fill={METHOD_COLORS[i % METHOD_COLORS.length]} />
             ))}
           </Pie>
-          <Tooltip formatter={(value) => formatEuroValue(value)} />
-          <Legend />
+          <Tooltip contentStyle={TOOLTIP_STYLE} formatter={(value) => formatEuroValue(value)} />
+          <Legend wrapperStyle={{ fontSize: "12px" }} iconType="circle" />
         </PieChart>
       </ResponsiveContainer>
     </div>

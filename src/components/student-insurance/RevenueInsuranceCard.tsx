@@ -5,6 +5,7 @@ import { collection, getDoc, getDocs } from "firebase/firestore";
 import { Shield } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { cn } from "@/lib/utils";
 import {
   Table,
   TableBody,
@@ -107,8 +108,10 @@ export function RevenueInsuranceCard() {
   return (
     <Card>
       <CardHeader>
-        <CardTitle className="flex items-center gap-2">
-          <Shield className="h-4 w-4" />
+        <CardTitle className="flex items-center gap-2.5 text-base sm:text-lg">
+          <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary/10 text-primary shrink-0">
+            <Shield className="h-4 w-4" />
+          </span>
           {t("insuranceRevenueTitle")}
         </CardTitle>
         <CardDescription>
@@ -123,32 +126,43 @@ export function RevenueInsuranceCard() {
         {rows.length === 0 ? (
           <p className="text-sm text-muted-foreground">{t("insuranceRevenueEmpty")}</p>
         ) : (
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead>{t("revenueForecastTableStudent")}</TableHead>
-              <TableHead className="text-right">{t("revenueForecastTableAmount")}</TableHead>
-              <TableHead>{t("insuranceTitle")}</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {rows.map((row) => (
-              <TableRow key={row.id}>
-                <TableCell className="font-medium break-words">{row.name}</TableCell>
-                <TableCell className="text-right tabular-nums">{formatInsuranceEuro(row.amount)}</TableCell>
-                <TableCell>
-                  <Badge variant={row.status === "paid" ? "secondary" : "outline"}>
-                    {row.status === "not-due"
-                      ? t("insuranceNotDueYet").replace("{year}", String(INSURANCE_FIRST_YEAR))
-                      : row.status === "paid"
-                        ? t("insurancePaid")
-                        : t("insuranceUnpaid")}
-                  </Badge>
-                </TableCell>
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>{t("revenueForecastTableStudent")}</TableHead>
+                <TableHead className="text-right">{t("revenueForecastTableAmount")}</TableHead>
+                <TableHead>{t("insuranceTitle")}</TableHead>
               </TableRow>
-            ))}
-          </TableBody>
-        </Table>
+            </TableHeader>
+            <TableBody>
+              {rows.map((row) => (
+                <TableRow key={row.id}>
+                  <TableCell className="font-medium break-words">{row.name}</TableCell>
+                  <TableCell className="text-right tabular-nums font-medium">
+                    {formatInsuranceEuro(row.amount)}
+                  </TableCell>
+                  <TableCell>
+                    <Badge
+                      variant="outline"
+                      className={cn(
+                        row.status === "paid"
+                          ? "bg-emerald-500/12 text-emerald-700 border-emerald-500/25 dark:text-emerald-400"
+                          : row.status === "unpaid"
+                            ? "bg-amber-500/12 text-amber-800 border-amber-500/30 dark:text-amber-300"
+                            : "bg-muted text-muted-foreground border-border"
+                      )}
+                    >
+                      {row.status === "not-due"
+                        ? t("insuranceNotDueYet").replace("{year}", String(INSURANCE_FIRST_YEAR))
+                        : row.status === "paid"
+                          ? t("insurancePaid")
+                          : t("insuranceUnpaid")}
+                    </Badge>
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
         )}
       </CardContent>
     </Card>
