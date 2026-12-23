@@ -311,8 +311,8 @@ export function isPaymentPeriodClosedPaid(
 
 export function resolveBillableShopPaymentPeriod(
   purchaseMonth: string,
-  purchaseDate?: string,
-  purchaseTime?: string,
+  purchaseDate: string | undefined,
+  purchaseTime: string | undefined,
   hasPendingForMonth: (ym: string) => boolean,
   isClosedPaid: (ym: string) => boolean,
   periodSnapshotCutoffKey?: (period: string) => string | null

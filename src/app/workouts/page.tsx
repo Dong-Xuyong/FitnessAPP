@@ -77,7 +77,10 @@ export default function WorkoutsPage() {
   );
 
   const savedSequenceTemplates = useMemo(
-    () => listSequenceTemplatesFromPrograms(programs || []),
+    () =>
+      listSequenceTemplatesFromPrograms(
+        (programs || []) as unknown as (Record<string, unknown> & { id: string })[]
+      ),
     [programs]
   );
 
