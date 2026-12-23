@@ -25,14 +25,14 @@ export default function Home() {
             href="/"
             className="flex items-center gap-2.5 rounded-lg py-1 transition-opacity hover:opacity-90 min-w-0"
           >
-            <div className="relative h-9 w-9 shrink-0 overflow-hidden rounded-lg bg-neutral-950 ring-1 ring-border/80 shadow-sm">
+            <div className="relative h-9 w-9 shrink-0 overflow-hidden rounded-lg bg-black ring-1 ring-border/80 shadow-sm p-0.5">
               <Image
                 src="/sergio-oliveira-logo.png"
                 alt="Sergio Oliveira PT"
                 width={36}
                 height={36}
                 priority
-                className="h-full w-full object-cover"
+                className="h-full w-full object-contain"
               />
             </div>
             <span className="font-headline text-base sm:text-lg font-bold tracking-tight truncate">

@@ -62,14 +62,14 @@ function BrandLockup() {
       href="/"
       className="group mb-6 flex items-center gap-3 rounded-xl px-2 py-1 transition-opacity hover:opacity-90"
     >
-      <div className="relative h-12 w-12 shrink-0 overflow-hidden rounded-xl bg-neutral-950 ring-2 ring-primary/25 shadow-md transition-transform duration-150 group-hover:scale-[1.03] motion-reduce:group-hover:scale-100">
+      <div className="relative h-12 w-12 shrink-0 overflow-hidden rounded-xl bg-black ring-2 ring-primary/25 shadow-md p-0.5 transition-transform duration-150 group-hover:scale-[1.03] motion-reduce:group-hover:scale-100">
         <Image
           src="/sergio-oliveira-logo.png"
           alt="Sergio Oliveira PT"
           width={48}
           height={48}
           priority
-          className="h-full w-full object-cover"
+          className="h-full w-full object-contain"
         />
       </div>
       <div className="text-left">

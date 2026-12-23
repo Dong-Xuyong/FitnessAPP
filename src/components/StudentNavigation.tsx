@@ -235,7 +235,7 @@ function StudentSidebarIdentity({
   const wrapClass =
     layout === "vertical"
       ? "flex flex-col items-center gap-2.5 rounded-xl p-2 -m-2 transition-colors hover:bg-sidebar-accent"
-      : "flex flex-row items-center gap-3 rounded-xl p-2 -m-2 transition-colors hover:bg-sidebar-accent";
+      : "flex flex-row items-center gap-3 rounded-xl p-1.5 transition-colors hover:bg-sidebar-accent";
 
   const textAlign = layout === "vertical" ? "text-center" : "text-left";
 
@@ -499,13 +499,13 @@ export function StudentNavigation({ children }: { children: React.ReactNode }) {
         <header className="sticky top-0 z-40 flex h-[calc(3.5rem+env(safe-area-inset-top))] shrink-0 items-center justify-between gap-2 border-b border-border/70 bg-background/85 px-2.5 pt-[env(safe-area-inset-top)] backdrop-blur-md supports-[backdrop-filter]:bg-background/70 md:hidden">
           <div className="flex items-center gap-2 min-w-0">
             <SidebarTrigger className="-ml-0.5 rounded-xl" />
-            <div className="relative h-7 w-7 shrink-0 overflow-hidden rounded-md bg-neutral-950 ring-1 ring-border/70">
+            <div className="relative h-7 w-7 shrink-0 overflow-hidden rounded-md bg-black ring-1 ring-border/70 p-0.5">
               <Image
                 src="/sergio-oliveira-logo.png"
                 alt=""
                 width={28}
                 height={28}
-                className="h-full w-full object-cover"
+                className="h-full w-full object-contain"
               />
             </div>
             <span className="truncate font-headline text-sm font-bold tracking-tight">

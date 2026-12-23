@@ -2557,7 +2557,7 @@ export function I18nProvider({ children }: { children: ReactNode }) {
   };
 
   const t = (key: TranslationKey): string => {
-    return translations[locale][key] || translations.en[key] || key;
+    return translations[locale][key] ?? translations.en[key] ?? key;
   };
 
   return (
