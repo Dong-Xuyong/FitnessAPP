@@ -158,8 +158,8 @@ export function BodyMetricsPanel({
       if (picked.length >= 3) break;
     }
     return picked.map((k) => (
-      <Badge key={k} variant="secondary" className="font-normal tabular-nums">
-        <span className="text-muted-foreground mr-1">{t(BODY_METRIC_FIELDS[k].labelKey)}</span>
+      <Badge key={k} variant="secondary" className="px-2.5 py-1 text-xs font-medium tabular-nums">
+        <span className="text-muted-foreground font-normal mr-1.5">{t(BODY_METRIC_FIELDS[k].labelKey)}</span>
         {formatChipValue(k, snapshot[k]!)}
       </Badge>
     ));
@@ -177,14 +177,17 @@ export function BodyMetricsPanel({
   return (
     <Card className="min-w-0 overflow-hidden">
       <CardHeader className="pb-3 space-y-3">
-        <div className="flex items-start justify-between gap-2">
+        <div className="flex flex-wrap items-start justify-between gap-2">
           <CardTitle className="flex items-center gap-2 text-base sm:text-lg">
-            <Scale className="h-5 w-5 text-primary shrink-0" aria-hidden />
+            <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary/10 text-primary shrink-0">
+              <Scale className="h-4 w-4" aria-hidden />
+            </span>
             {t("bodyMetricsPanelTitle")}
           </CardTitle>
           {showGoals && (
-            <span
-              className="inline-flex items-center gap-1 text-xs text-muted-foreground tabular-nums shrink-0"
+            <Badge
+              variant="outline"
+              className="inline-flex items-center gap-1.5 text-xs font-medium text-muted-foreground tabular-nums shrink-0"
               title={[
                 `${t("goal")} ${goalWeightKg ?? "—"} kg`,
                 Number(goalBodyFatPercent) > 0
@@ -195,10 +198,10 @@ export function BodyMetricsPanel({
                 .filter(Boolean)
                 .join(" · ")}
             >
-              <Target className="h-3.5 w-3.5 shrink-0" aria-hidden />
+              <Target className="h-3.5 w-3.5 text-primary shrink-0" aria-hidden />
               {goalWeightKg ?? "—"} kg
               {Number(goalBodyFatPercent) > 0 ? ` · ${goalBodyFatPercent}%` : ""}
-            </span>
+            </Badge>
           )}
         </div>
         {snapshotChips.length > 0 && (
@@ -208,16 +211,16 @@ export function BodyMetricsPanel({
 
       <CardContent className="p-4 sm:p-6 pt-0 space-y-3 min-w-0">
         <Collapsible open={trendOpen} onOpenChange={setTrendOpen}>
-          <div className="rounded-lg border border-border/60 min-w-0">
+          <div className="rounded-xl border border-border/70 bg-background/40 min-w-0 overflow-hidden">
             <CollapsibleTrigger asChild>
               <button
                 type="button"
-                className="flex w-full min-w-0 items-center gap-2 rounded-lg px-3 py-2.5 text-left outline-none hover:bg-muted/40 focus-visible:ring-2 focus-visible:ring-ring"
+                className="flex w-full min-w-0 items-center gap-2.5 px-3.5 py-3 text-left outline-none transition-colors hover:bg-muted/50 focus-visible:ring-2 focus-visible:ring-ring touch-manipulation"
                 aria-label={t("bodyMetricsTrendLabel")}
                 title={t("bodyMetricsTrendLabel")}
               >
                 <TrendingUp className="h-4 w-4 text-primary shrink-0" aria-hidden />
-                <span className="flex-1" />
+                <span className="flex-1 text-sm font-semibold truncate">{t("bodyMetricsTrendLabel")}</span>
                 {trendOpen ? (
                   <ChevronUp className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden />
                 ) : (
@@ -226,16 +229,16 @@ export function BodyMetricsPanel({
               </button>
             </CollapsibleTrigger>
             <CollapsibleContent>
-              <div className="space-y-4 px-3 pb-3 min-w-0">
+              <div className="space-y-4 px-3.5 pb-3.5 pt-1 min-w-0">
                 <Tabs value={activeTab} onValueChange={(v) => setActiveTab(v as BodyMetricGroup)}>
                   <TabsList className="grid w-full grid-cols-2">
-                    <TabsTrigger value="composition" className="gap-1.5" aria-label={t("bodyMetricsTabComposition")} title={t("bodyMetricsTabComposition")}>
+                    <TabsTrigger value="composition" className="gap-1.5 text-xs sm:text-sm" aria-label={t("bodyMetricsTabComposition")}>
                       <Percent className="h-3.5 w-3.5 shrink-0" aria-hidden />
-                      <span className="sr-only">{t("bodyMetricsTabComposition")}</span>
+                      <span className="truncate">{t("bodyMetricsTabComposition")}</span>
                     </TabsTrigger>
-                    <TabsTrigger value="measurements" className="gap-1.5" aria-label={t("bodyMetricsTabMeasurements")} title={t("bodyMetricsTabMeasurements")}>
+                    <TabsTrigger value="measurements" className="gap-1.5 text-xs sm:text-sm" aria-label={t("bodyMetricsTabMeasurements")}>
                       <Ruler className="h-3.5 w-3.5 shrink-0" aria-hidden />
-                      <span className="sr-only">{t("bodyMetricsTabMeasurements")}</span>
+                      <span className="truncate">{t("bodyMetricsTabMeasurements")}</span>
                     </TabsTrigger>
                   </TabsList>
 
@@ -279,16 +282,16 @@ export function BodyMetricsPanel({
         </Collapsible>
 
         <Collapsible open={logOpen} onOpenChange={setLogOpen}>
-          <div className="rounded-lg border border-border/60 min-w-0">
+          <div className="rounded-xl border border-border/70 bg-background/40 min-w-0 overflow-hidden">
             <CollapsibleTrigger asChild>
               <button
                 type="button"
-                className="flex w-full min-w-0 items-center gap-2 rounded-lg px-3 py-2.5 text-left outline-none hover:bg-muted/40 focus-visible:ring-2 focus-visible:ring-ring"
+                className="flex w-full min-w-0 items-center gap-2.5 px-3.5 py-3 text-left outline-none transition-colors hover:bg-muted/50 focus-visible:ring-2 focus-visible:ring-ring touch-manipulation"
                 aria-label={t("coachBodyMetricTitle")}
                 title={t("coachBodyMetricTitle")}
               >
                 <ClipboardPlus className="h-4 w-4 text-primary shrink-0" aria-hidden />
-                <span className="flex-1" />
+                <span className="flex-1 text-sm font-semibold truncate">{t("coachBodyMetricTitle")}</span>
                 {logOpen ? (
                   <ChevronUp className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden />
                 ) : (
@@ -297,7 +300,7 @@ export function BodyMetricsPanel({
               </button>
             </CollapsibleTrigger>
             <CollapsibleContent>
-              <div className="px-3 pb-3 min-w-0">
+              <div className="px-3.5 pb-3.5 pt-1 min-w-0">
                 <BodyMetricsForm
                   trainerId={trainerId}
                   rosterStudentId={rosterStudentId}
@@ -339,7 +342,7 @@ function ChartSelectors({
       <div className="space-y-1.5 min-w-0">
         <LabelMini>{t("bodyMetricsChartPrimary")}</LabelMini>
         <Select value={primaryMetric} onValueChange={(v) => onPrimaryChange(v as BodyMetricKey)}>
-          <SelectTrigger className="w-full">
+          <SelectTrigger className="w-full h-10">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
@@ -357,7 +360,7 @@ function ChartSelectors({
           value={secondaryMetric}
           onValueChange={(v) => onSecondaryChange(v as BodyMetricKey | "none")}
         >
-          <SelectTrigger className="w-full">
+          <SelectTrigger className="w-full h-10">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
@@ -375,5 +378,5 @@ function ChartSelectors({
 }
 
 function LabelMini({ children }: { children: React.ReactNode }) {
-  return <p className="text-xs text-muted-foreground">{children}</p>;
+  return <p className="text-xs font-medium text-muted-foreground">{children}</p>;
 }

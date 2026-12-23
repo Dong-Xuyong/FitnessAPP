@@ -1463,11 +1463,11 @@ function BillingTab({
                           )}
                         </span>
                         <Badge
-                          variant={normalizedPaymentPaid(p.status) ? "default" : "outline"}
+                          variant="outline"
                           className={
                             normalizedPaymentPaid(p.status)
-                              ? "bg-green-100 text-green-800 normal-case"
-                              : "bg-yellow-100 text-yellow-800 normal-case"
+                              ? "bg-emerald-500/12 text-emerald-700 border-emerald-500/25 dark:text-emerald-400 normal-case"
+                              : "bg-amber-500/12 text-amber-800 border-amber-500/30 dark:text-amber-300 normal-case"
                           }
                         >
                           {normalizedPaymentPaid(p.status)
@@ -1608,7 +1608,7 @@ interface SortableWorkoutPlanItemProps {
   handleSaveAssignedExerciseNote: (plan: any, index: number, note: string) => void;
   lastPerfByPlanId: Record<string, Record<string, LastSessionPerf>>;
   lastPerfByExercise: Record<string, LastSessionPerf>;
-  t: (key: string) => string;
+  t: (key: TranslationKey) => string;
 }
 
 function SortableWorkoutPlanItem({
@@ -2862,11 +2862,11 @@ export default function StudentDetailPage({ id }: { id: string }) {
   return (
     <Navigation>
       <div className="space-y-8">
-        <header className="flex flex-col md:flex-row gap-4 md:gap-6 items-start justify-between bg-card p-4 md:p-6 rounded-xl border shadow-sm">
-          <div className="flex gap-4 md:gap-6 items-start md:items-center min-w-0 flex-1">
-            <Avatar className="h-16 w-16 md:h-24 md:w-24 ring-4 ring-primary/10 shrink-0">
+        <header className="flex flex-col md:flex-row gap-4 md:gap-6 items-start justify-between bg-card p-4 sm:p-6 rounded-2xl border border-border/80 shadow-sm">
+          <div className="flex gap-3.5 sm:gap-5 items-start md:items-center min-w-0 flex-1">
+            <Avatar className="h-16 w-16 md:h-20 md:w-20 ring-4 ring-primary/15 shrink-0">
               <AvatarImage src={student.photoUrl || `https://picsum.photos/seed/${student.id}/200/200`} />
-              <AvatarFallback className="text-2xl">{student.firstName?.[0]}{student.lastName?.[0]}</AvatarFallback>
+              <AvatarFallback className="text-xl font-bold">{student.firstName?.[0]}{student.lastName?.[0]}</AvatarFallback>
             </Avatar>
             <div className="space-y-1 min-w-0 flex-1">
               {!portalOnly && editingHeaderProfile ? (
@@ -2881,7 +2881,10 @@ export default function StudentDetailPage({ id }: { id: string }) {
                       className="max-w-md text-xl md:text-2xl font-bold font-headline h-11"
                       disabled={isSavingHeaderProfile}
                     />
-                    <Badge className="bg-accent text-accent-foreground capitalize">
+                    <Badge
+                      variant="outline"
+                      className="bg-emerald-500/12 text-emerald-700 border-emerald-500/25 dark:text-emerald-400 capitalize"
+                    >
                       {student.activityStatus}
                     </Badge>
                     {student && isOpenTrainingAccess((student as { trainingAccessMode?: string }).trainingAccessMode) ? (
@@ -2978,7 +2981,10 @@ export default function StudentDetailPage({ id }: { id: string }) {
                           student.lastName ? String(student.lastName) : ""
                         }`.trim()}
                     </h1>
-                    <Badge className="bg-accent text-accent-foreground capitalize">
+                    <Badge
+                      variant="outline"
+                      className="bg-emerald-500/12 text-emerald-700 border-emerald-500/25 dark:text-emerald-400 capitalize"
+                    >
                       {portalOnly ? "Portal" : student.activityStatus}
                     </Badge>
                     {student && isOpenTrainingAccess((student as { trainingAccessMode?: string }).trainingAccessMode) ? (
@@ -3290,14 +3296,35 @@ export default function StudentDetailPage({ id }: { id: string }) {
                         <ResponsiveContainer width="100%" height="100%">
                           <LineChart data={selectedStrengthData}>
                             <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="hsl(var(--border))" />
-                            <XAxis dataKey="date" />
-                            <YAxis />
-                            <Tooltip />
+                            <XAxis
+                              dataKey="date"
+                              tick={{ fontSize: 11, fill: "hsl(var(--muted-foreground))" }}
+                              axisLine={false}
+                              tickLine={false}
+                            />
+                            <YAxis
+                              tick={{ fontSize: 11, fill: "hsl(var(--muted-foreground))" }}
+                              axisLine={false}
+                              tickLine={false}
+                              width={40}
+                            />
+                            <Tooltip
+                              contentStyle={{
+                                backgroundColor: "hsl(var(--card))",
+                                borderColor: "hsl(var(--border))",
+                                borderRadius: "0.75rem",
+                                color: "hsl(var(--foreground))",
+                                boxShadow: "0 10px 25px -5px rgb(0 0 0 / 0.14)",
+                                fontSize: "12px",
+                              }}
+                            />
                             <Line
                               type="monotone"
                               dataKey="oneRm"
-                              stroke="hsl(var(--chart-1))"
-                              strokeWidth={3}
+                              stroke="hsl(var(--primary))"
+                              strokeWidth={2.5}
+                              dot={{ r: 3.5, fill: "hsl(var(--card))", strokeWidth: 2 }}
+                              activeDot={{ r: 5 }}
                               name={`${resolvedStrengthExercise} 1RM`}
                             />
                           </LineChart>
@@ -3313,15 +3340,15 @@ export default function StudentDetailPage({ id }: { id: string }) {
               </Card>
             </div>
 
-            <div className="grid sm:grid-cols-2 gap-6">
-              <Card className="bg-accent/5">
+            <div className="grid sm:grid-cols-2 gap-4 sm:gap-6">
+              <Card className="border-primary/20 bg-primary/5">
                 <CardHeader className="pb-2">
                   <CardTitle className="text-sm font-medium flex items-center gap-2">
-                    <Zap className="h-4 w-4 text-accent" aria-hidden />
+                    <Zap className="h-4 w-4 text-primary" aria-hidden />
                     {t("sessionAttendanceStreakTitle")}
                     <button
                       type="button"
-                      className="ml-auto inline-flex h-6 w-6 items-center justify-center rounded-md text-muted-foreground hover:bg-muted/40"
+                      className="ml-auto inline-flex h-7 w-7 items-center justify-center rounded-md text-muted-foreground hover:bg-muted/50"
                       title={t("sessionAttendanceStreakHint")}
                       aria-label={t("sessionAttendanceStreakHint")}
                     >
@@ -3330,12 +3357,12 @@ export default function StudentDetailPage({ id }: { id: string }) {
                   </CardTitle>
                 </CardHeader>
                 <CardContent>
-                  <p className="text-2xl font-bold">
+                  <p className="font-headline text-2xl font-bold tabular-nums">
                     {sessionAttendanceStreak} {t("sessionsStreakCompact")}
                   </p>
                 </CardContent>
               </Card>
-              <Card className="bg-secondary/20">
+              <Card>
                 <CardHeader className="pb-2">
                   <CardTitle className="text-sm font-medium flex items-center gap-2">
                     <History className="h-4 w-4 text-primary" aria-hidden />
@@ -3344,7 +3371,7 @@ export default function StudentDetailPage({ id }: { id: string }) {
                 </CardHeader>
                 <CardContent>
                   <p
-                    className="text-sm font-medium"
+                    className="text-base font-semibold tabular-nums"
                     title={t("progressCardSessionsHint")}
                   >
                     {lastSessionAt
@@ -3461,7 +3488,10 @@ export default function StudentDetailPage({ id }: { id: string }) {
                                   >
                                     <Trash2 className="h-3.5 w-3.5" />
                                   </Button>
-                                  <Badge variant="outline" className="bg-green-100 text-green-800">
+                                  <Badge
+                                    variant="outline"
+                                    className="bg-emerald-500/12 text-emerald-700 border-emerald-500/25 dark:text-emerald-400"
+                                  >
                                     {session.status === "completed" ? t("completed") : session.status || "Done"}
                                   </Badge>
                                 </div>
