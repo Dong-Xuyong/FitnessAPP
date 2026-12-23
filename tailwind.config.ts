@@ -10,9 +10,9 @@ export default {
   theme: {
     extend: {
       fontFamily: {
-        body: ['Inter', 'sans-serif'],
-        headline: ['Inter', 'sans-serif'],
-        code: ['monospace'],
+        body: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+        headline: ['"Plus Jakarta Sans"', 'Inter', 'system-ui', '-apple-system', 'sans-serif'],
+        code: ['ui-monospace', 'SFMono-Regular', 'Menlo', 'monospace'],
       },
       colors: {
         background: 'hsl(var(--background))',
@@ -88,10 +88,54 @@ export default {
             height: '0',
           },
         },
+        'collapsible-down': {
+          from: {
+            height: '0',
+            opacity: '0',
+          },
+          to: {
+            height: 'var(--radix-collapsible-content-height)',
+            opacity: '1',
+          },
+        },
+        'collapsible-up': {
+          from: {
+            height: 'var(--radix-collapsible-content-height)',
+            opacity: '1',
+          },
+          to: {
+            height: '0',
+            opacity: '0',
+          },
+        },
+        'page-enter': {
+          from: {
+            opacity: '0',
+            transform: 'translateY(6px)',
+          },
+          to: {
+            opacity: '1',
+            transform: 'translateY(0)',
+          },
+        },
+        'tab-enter': {
+          from: {
+            opacity: '0',
+            transform: 'translateY(4px)',
+          },
+          to: {
+            opacity: '1',
+            transform: 'translateY(0)',
+          },
+        },
       },
       animation: {
         'accordion-down': 'accordion-down 0.2s ease-out',
         'accordion-up': 'accordion-up 0.2s ease-out',
+        'collapsible-down': 'collapsible-down 0.22s cubic-bezier(0.16, 1, 0.3, 1)',
+        'collapsible-up': 'collapsible-up 0.18s ease-out',
+        'page-enter': 'page-enter 0.22s cubic-bezier(0.16, 1, 0.3, 1) both',
+        'tab-enter': 'tab-enter 0.18s cubic-bezier(0.16, 1, 0.3, 1) both',
       },
     },
   },

@@ -40,15 +40,15 @@ function Calendar({
         weekday:
           "text-muted-foreground font-normal text-[0.8rem] text-center pb-1",
         week: "",
-        day: "h-9 text-center text-sm p-0 relative [&:has([aria-selected])]:bg-accent focus-within:relative focus-within:z-20",
+        day: "h-9 text-center text-sm p-0 relative focus-within:relative focus-within:z-20",
         day_button: cn(
           buttonVariants({ variant: "ghost" }),
-          "h-9 w-9 p-0 font-normal aria-selected:opacity-100 mx-auto"
+          "h-9 w-9 p-0 font-normal tabular-nums aria-selected:opacity-100 mx-auto rounded-lg"
         ),
         range_end: "day-range-end",
         selected:
-          "bg-primary text-primary-foreground hover:bg-primary hover:text-primary-foreground focus:bg-primary focus:text-primary-foreground",
-        today: "bg-accent text-accent-foreground",
+          "rounded-lg bg-primary text-primary-foreground hover:bg-primary hover:text-primary-foreground focus:bg-primary focus:text-primary-foreground",
+        today: "rounded-lg bg-secondary text-secondary-foreground font-semibold",
         outside:
           "text-muted-foreground aria-selected:bg-accent/50 aria-selected:text-muted-foreground",
         disabled: "text-muted-foreground opacity-50",

@@ -4,73 +4,74 @@
 
 @layer base {
   :root {
-    --background: 156 16% 95%;
-    --foreground: 160 20% 10%;
+    --background: 156 20% 96%;
+    --foreground: 162 28% 10%;
     --card: 0 0% 100%;
-    --card-foreground: 160 20% 10%;
+    --card-foreground: 162 28% 10%;
     --popover: 0 0% 100%;
-    --popover-foreground: 160 20% 10%;
-    --primary: 160 60% 40%;
-    --primary-foreground: 156 16% 98%;
-    --secondary: 156 20% 90%;
-    --secondary-foreground: 160 60% 40%;
-    --muted: 156 10% 88%;
-    --muted-foreground: 160 10% 40%;
-    --accent: 130 80% 55%;
-    --accent-foreground: 160 20% 10%;
-    --destructive: 0 84.2% 60.2%;
-    --destructive-foreground: 0 0% 98%;
-    --border: 160 20% 85%;
-    --input: 160 20% 85%;
-    --ring: 160 60% 40%;
-    --chart-1: 160 60% 40%;
-    --chart-2: 130 80% 55%;
-    --chart-3: 160 30% 25%;
-    --chart-4: 140 50% 65%;
-    --chart-5: 150 40% 45%;
+    --popover-foreground: 162 28% 10%;
+    --primary: 160 64% 34%;
+    --primary-foreground: 156 30% 98%;
+    --secondary: 158 22% 91%;
+    --secondary-foreground: 160 52% 24%;
+    --muted: 156 16% 91%;
+    --muted-foreground: 160 12% 40%;
+    --accent: 158 28% 90%;
+    --accent-foreground: 160 44% 16%;
+    --destructive: 0 76% 52%;
+    --destructive-foreground: 0 0% 99%;
+    --border: 158 18% 86%;
+    --input: 158 18% 84%;
+    --ring: 160 64% 36%;
+    --chart-1: 160 64% 36%;
+    --chart-2: 146 56% 46%;
+    --chart-3: 38 88% 50%;
+    --chart-4: 174 54% 40%;
+    --chart-5: 154 34% 28%;
     --radius: 0.75rem;
     --sidebar-background: 0 0% 100%;
-    --sidebar-foreground: 160 20% 10%;
-    --sidebar-primary: 160 60% 40%;
-    --sidebar-primary-foreground: 156 16% 98%;
-    --sidebar-accent: 156 20% 90%;
-    --sidebar-accent-foreground: 160 60% 40%;
-    --sidebar-border: 160 20% 85%;
-    --sidebar-ring: 160 60% 40%;
+    --sidebar-foreground: 162 28% 12%;
+    --sidebar-primary: 160 64% 34%;
+    --sidebar-primary-foreground: 156 30% 98%;
+    --sidebar-accent: 158 30% 92%;
+    --sidebar-accent-foreground: 160 58% 24%;
+    --sidebar-border: 158 18% 88%;
+    --sidebar-ring: 160 64% 36%;
   }
+
   .dark {
-    --background: 160 20% 5%;
-    --foreground: 156 16% 95%;
-    --card: 160 20% 8%;
-    --card-foreground: 156 16% 95%;
-    --popover: 160 20% 8%;
-    --popover-foreground: 156 16% 95%;
-    --primary: 160 60% 45%;
-    --primary-foreground: 160 20% 5%;
-    --secondary: 160 20% 15%;
-    --secondary-foreground: 160 60% 45%;
-    --muted: 160 20% 15%;
-    --muted-foreground: 160 10% 65%;
-    --accent: 130 80% 55%;
-    --accent-foreground: 160 20% 5%;
-    --destructive: 0 62.8% 30.6%;
-    --destructive-foreground: 0 0% 98%;
-    --border: 160 20% 20%;
-    --input: 160 20% 20%;
-    --ring: 160 60% 45%;
-    --chart-1: 160 60% 45%;
-    --chart-2: 130 80% 55%;
-    --chart-3: 160 30% 35%;
-    --chart-4: 140 50% 55%;
-    --chart-5: 150 40% 40%;
-    --sidebar-background: 160 20% 8%;
-    --sidebar-foreground: 156 16% 95%;
-    --sidebar-primary: 160 60% 45%;
-    --sidebar-primary-foreground: 160 20% 5%;
-    --sidebar-accent: 160 20% 15%;
-    --sidebar-accent-foreground: 160 60% 45%;
-    --sidebar-border: 160 20% 20%;
-    --sidebar-ring: 160 60% 45%;
+    --background: 162 24% 6%;
+    --foreground: 156 18% 95%;
+    --card: 162 22% 9.5%;
+    --card-foreground: 156 18% 95%;
+    --popover: 162 22% 10%;
+    --popover-foreground: 156 18% 95%;
+    --primary: 158 60% 44%;
+    --primary-foreground: 162 32% 6%;
+    --secondary: 162 20% 15%;
+    --secondary-foreground: 158 55% 70%;
+    --muted: 162 18% 14%;
+    --muted-foreground: 158 12% 64%;
+    --accent: 162 22% 16%;
+    --accent-foreground: 156 20% 94%;
+    --destructive: 0 68% 48%;
+    --destructive-foreground: 0 0% 99%;
+    --border: 162 18% 19%;
+    --input: 162 18% 21%;
+    --ring: 158 60% 46%;
+    --chart-1: 158 60% 46%;
+    --chart-2: 146 58% 54%;
+    --chart-3: 38 90% 56%;
+    --chart-4: 174 52% 48%;
+    --chart-5: 154 36% 38%;
+    --sidebar-background: 162 24% 8%;
+    --sidebar-foreground: 156 18% 94%;
+    --sidebar-primary: 158 60% 44%;
+    --sidebar-primary-foreground: 162 32% 6%;
+    --sidebar-accent: 162 22% 15%;
+    --sidebar-accent-foreground: 158 58% 66%;
+    --sidebar-border: 162 18% 16%;
+    --sidebar-ring: 158 60% 46%;
   }
 }
 
@@ -78,8 +79,64 @@
   * {
     @apply border-border;
   }
+
+  html {
+    scroll-behavior: smooth;
+    -webkit-tap-highlight-color: transparent;
+  }
+
   body {
-    @apply bg-background text-foreground;
+    @apply bg-background text-foreground antialiased;
+    font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+    text-rendering: optimizeLegibility;
+  }
+
+  h1,
+  h2,
+  h3 {
+    @apply font-headline tracking-tight;
+  }
+}
+
+@layer utilities {
+  .surface-card {
+    @apply rounded-xl border border-border/80 bg-card text-card-foreground shadow-[0_1px_2px_hsl(162_28%_10%/0.04),0_2px_10px_-3px_hsl(162_28%_10%/0.05)] dark:shadow-[0_1px_2px_rgba(0,0,0,0.35),0_4px_14px_-4px_rgba(0,0,0,0.3)];
+  }
+
+  .interactive-row {
+    @apply transition-[background-color,border-color,box-shadow,transform] duration-150 ease-out active:scale-[0.995] motion-reduce:transition-none motion-reduce:active:scale-100;
+  }
+
+  .touch-target {
+    @apply min-h-[44px] min-w-[44px];
+  }
+}
+
+@keyframes shimmer {
+  100% {
+    transform: translateX(100%);
+  }
+}
+
+@keyframes page-enter {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes tab-enter {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
   }
 }
 
@@ -88,11 +145,22 @@
     scroll-behavior: auto !important;
   }
 
+  *,
+  *::before,
+  *::after {
+    animation-duration: 1ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 1ms !important;
+    scroll-behavior: auto !important;
+  }
+
   .animate-in,
   .animate-out,
   .animate-spin,
-  .animate-pulse {
-    animation-duration: 1ms !important;
-    animation-iteration-count: 1 !important;
+  .animate-pulse,
+  .animate-page-enter,
+  .animate-tab-enter,
+  .animate-shimmer {
+    animation: none !important;
   }
 }
